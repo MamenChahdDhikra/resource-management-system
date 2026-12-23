@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Direct Maintenance Test</title>
+</head>
+<body>
+    <h1>Setting Admin Token and Redirecting...</h1>
+    <div id="status"></div>
+    
+    <script>
+        // Set admin token immediately
+        const adminData = {
+            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzVmYzZiNmE4YjdjNmNiODI5ZWRkZSIsImlhdCI6MTc0ODM3ODcwMSwiZXhwIjoxNzQ4OTgzNTAxfQ.wkT1mccV7cnSZa4I-cCan6B8vSiVgnrZE-e1JL0LCBg",
+            "user": {
+                "id": "6835fc6b6a8b7c6cb829edde",
+                "nom": "Admin",
+                "prenom": "Système",
+                "email": "admin@univ.dz",
+                "role": "admin"
+            }
+        };
+        
+        localStorage.setItem('token', adminData.token);
+        localStorage.setItem('user', JSON.stringify(adminData.user));
+        
+        document.getElementById('status').innerHTML = '<p>Admin token set. Redirecting to maintenance page in 2 seconds...</p>';
+        
+        setTimeout(() => {
+            window.location.href = 'maintenance.html';
+        }, 2000);
+    </script>
+</body>
+</html>

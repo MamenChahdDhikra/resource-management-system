@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Reservation Test</title>
+</head>
+<body>
+    <h1>Debug Reservation Test</h1>
+    <div id="status">Loading...</div>
+    <div id="results"></div>
+    
+    <script>
+        async function testReservation() {
+            const statusDiv = document.getElementById('status');
+            const resultsDiv = document.getElementById('results');
+            
+            try {
+                statusDiv.innerHTML = 'Testing login...';
+                
+                // Login
+                const loginResponse = await fetch('http://localhost:8080/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'admin@test.com', password: 'admin123' })
+                });
+                
+                const loginData = await loginResponse.json();
+                console.log('Login response:', loginData);
+                
+                if (!loginData.success) {
+                    throw new Error('Login failed: ' + loginData.error);
+                }
+                
+                statusDiv.innerHTML = 'Login successful, getting resources...';
+                
+                // Get resources
+                const resourcesResponse = await fetch('http://localhost:8080/api/resources', {
+                    headers: { 'Authorization': 'Bearer ' + loginData.token }
+                });
+                
+                const resourcesData = await resourcesResponse.json();
+                console.log('Resources response:', resourcesData);
+                
+                if (!resourcesData.success || !resourcesData.data || resourcesData.data.length === 0) {
+                    throw new Error('No resources found');
+                }
+                
+                const resource = resourcesData.data[0];
+                statusDiv.innerHTML = `Found resource: ${resource.nom}, creating reservation...`;
+                
+                // Create reservation
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const dayAfter = new Date();
+                dayAfter.setDate(dayAfter.getDate() + 2);
+                
+                const reservationData = {
+                    ressource: resource._id,
+                    dateDebut: tomorrow.toISOString().split('T')[0],
+                    dateFin: dayAfter.toISOString().split('T')[0],
+                    heureDebut: '09:00',
+                    heureFin: '17:00',
+                    motif: 'Test reservation from debug page'
+                };
+                
+                console.log('Creating reservation with data:', reservationData);
+                
+                const reservationResponse = await fetch('http://localhost:8080/api/reservations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + loginData.token
+                    },
+                    body: JSON.stringify(reservationData)
+                });
+                
+                const reservationResult = await reservationResponse.json();
+                console.log('Reservation response:', reservationResult);
+                
+                if (reservationResult.success) {
+                    statusDiv.innerHTML = '✅ SUCCESS: Reservation created successfully!';
+                    resultsDiv.innerHTML = `<pre>${JSON.stringify(reservationResult, null, 2)}</pre>`;
+                } else {
+                    statusDiv.innerHTML = '❌ FAILED: ' + reservationResult.error;
+                    resultsDiv.innerHTML = `<pre>${JSON.stringify(reservationResult, null, 2)}</pre>`;
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                statusDiv.innerHTML = '❌ ERROR: ' + error.message;
+                resultsDiv.innerHTML = `<pre>Error: ${error.message}</pre>`;
+            }
+        }
+        
+        // Run test on page load
+        document.addEventListener('DOMContentLoaded', testReservation);
+    </script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step-by-Step Maintenance Debug</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f8f9fa; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .step { background: white; margin: 15px 0; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .step h3 { color: #007bff; margin-top: 0; }
+        .log { padding: 8px 12px; margin: 3px 0; border-left: 3px solid #007bff; background: #f8f9fa; font-family: monospace; font-size: 13px; }
+        .error { border-left-color: #dc3545; background: #f8d7da; color: #721c24; }
+        .success { border-left-color: #28a745; background: #d4edda; color: #155724; }
+        .warning { border-left-color: #ffc107; background: #fff3cd; color: #856404; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 5px; overflow-x: auto; font-size: 12px; }
+        .countdown { font-size: 18px; color: #dc3545; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Step-by-Step Maintenance Page Debug</h1>
+        
+        <div class="step">
+            <h3>Step 1: Authentication Setup</h3>
+            <div id="step1-output"></div>
+            <button onclick="step1()">Set Admin Token</button>
+        </div>
+
+        <div class="step">
+            <h3>Step 2: Auth Check (Maintenance.js Logic)</h3>
+            <div id="step2-output"></div>
+            <button onclick="step2()">Test Auth Check</button>
+        </div>
+
+        <div class="step">
+            <h3>Step 3: API Calls Test</h3>
+            <div id="step3-output"></div>
+            <button onclick="step3()">Test API Calls</button>
+        </div>
+
+        <div class="step">
+            <h3>Step 4: Full Simulation</h3>
+            <div id="step4-output"></div>
+            <button onclick="step4()">Run Full Simulation</button>
+        </div>
+
+        <div class="step">
+            <h3>Step 5: Direct Page Test</h3>
+            <div id="step5-output"></div>
+            <button onclick="step5()">Open Maintenance Page</button>
+        </div>
+
+        <div class="step">
+            <h3>🎯 REDIRECT TEST</h3>
+            <div id="redirect-test"></div>
+            <button onclick="redirectTest()">Test Redirect Behavior</button>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        function log(stepId, message, type = 'info') {
+            const output = document.getElementById(stepId);
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'log error' : 
+                            type === 'success' ? 'log success' : 
+                            type === 'warning' ? 'log warning' : 'log';
+            output.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            console.log(`[${stepId}] ${message}`);
+        }
+
+        function step1() {
+            const stepId = 'step1-output';
+            document.getElementById(stepId).innerHTML = '';
+            
+            log(stepId, '🔑 Setting fresh admin token...', 'info');
+            
+            // Get fresh token from our recent login
+            const adminData = {
+                "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzVmYzZiNmE4YjdjNmNiODI5ZWRkZSIsImlhdCI6MTc0ODM3OTA1NywiZXhwIjoxNzQ4OTgzODU3fQ.Patc1F2kT6KlWQvaV00tISXTmIs25XGEK2LLQOYk_aA",
+                "user": {
+                    "id": "6835fc6b6a8b7c6cb829edde",
+                    "nom": "Admin",
+                    "prenom": "Système",
+                    "email": "admin@univ.dz",
+                    "role": "admin"
+                }
+            };
+            
+            localStorage.setItem('token', adminData.token);
+            localStorage.setItem('user', JSON.stringify(adminData.user));
+            
+            log(stepId, '✅ Admin token set successfully', 'success');
+            
+            // Verify
+            const token = localStorage.getItem('token');
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            
+            log(stepId, `Token exists: ${!!token}`, !!token ? 'success' : 'error');
+            log(stepId, `User role: ${user.role}`, user.role === 'admin' ? 'success' : 'error');
+            log(stepId, `Token preview: ${token ? token.substring(0, 30) + '...' : 'None'}`);
+        }
+
+        function step2() {
+            const stepId = 'step2-output';
+            document.getElementById(stepId).innerHTML = '';
+            
+            log(stepId, '🔍 Running exact maintenance.js checkAuth() logic...', 'info');
+            
+            // EXACT copy of maintenance.js checkAuth function
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+            log(stepId, `Token from localStorage: ${!!token}`, !!token ? 'success' : 'error');
+            log(stepId, `User from localStorage: ${JSON.stringify(user)}`);
+            log(stepId, `User role: ${user.role}`, user.role === 'admin' ? 'success' : 'error');
+
+            if (!token) {
+                log(stepId, "❌ No token found - WOULD REDIRECT TO index.html in 3 seconds", 'error');
+                return false;
+            }
+
+            if (user.role !== "admin") {
+                log(stepId, `❌ User is not admin (role: ${user.role}) - WOULD REDIRECT TO index.html in 3 seconds`, 'error');
+                return false;
+            }
+
+            log(stepId, "✅ checkAuth() PASSED - Page should load normally", 'success');
+            return true;
+        }
+
+        async function step3() {
+            const stepId = 'step3-output';
+            document.getElementById(stepId).innerHTML = '';
+            
+            log(stepId, '🌐 Testing API calls that maintenance.js makes...', 'info');
+            
+            try {
+                // Test 1: maintenance.getAll()
+                log(stepId, 'Calling api.maintenance.getAll()...', 'info');
+                const maintenancesResult = await api.maintenance.getAll();
+                log(stepId, `getAll() response: ${JSON.stringify(maintenancesResult)}`, 
+                    maintenancesResult.success ? 'success' : 'error');
+                
+                // Test 2: resources.getAll() 
+                log(stepId, 'Calling api.resources.getAll()...', 'info');
+                const resourcesResult = await api.resources.getAll();
+                log(stepId, `resources.getAll() response: ${JSON.stringify(resourcesResult)}`, 
+                    resourcesResult.success ? 'success' : 'error');
+                
+                // Test 3: maintenance.getStats()
+                log(stepId, 'Calling api.maintenance.getStats()...', 'info');
+                const statsResult = await api.maintenance.getStats();
+                log(stepId, `getStats() response: ${JSON.stringify(statsResult)}`, 
+                    statsResult.success ? 'success' : 'error');
+                
+                if (maintenancesResult.success && resourcesResult.success && statsResult.success) {
+                    log(stepId, '✅ ALL API CALLS SUCCESSFUL - No reason for redirect', 'success');
+                } else {
+                    log(stepId, '❌ Some API calls failed - but this should NOT cause redirect', 'warning');
+                }
+                
+            } catch (error) {
+                log(stepId, `❌ API Error: ${error.message}`, 'error');
+                log(stepId, 'API errors should NOT cause redirect - they should just show error messages', 'warning');
+            }
+        }
+
+        async function step4() {
+            const stepId = 'step4-output';
+            document.getElementById(stepId).innerHTML = '';
+            
+            log(stepId, '🚀 Running COMPLETE maintenance.js simulation...', 'info');
+            
+            // Step 1: checkAuth (like in DOMContentLoaded)
+            log(stepId, 'Simulating: checkAuth()', 'info');
+            const authResult = step2Internal();
+            
+            if (!authResult) {
+                log(stepId, '❌ Auth failed - maintenance.js would stop here and redirect', 'error');
+                return;
+            }
+            
+            log(stepId, '✅ Auth passed, continuing with loadMaintenances(), loadResources(), loadMaintenanceStats()', 'success');
+            
+            // Step 2: Simulate all the loading functions
+            try {
+                await step3Internal();
+                log(stepId, '🎉 SIMULATION COMPLETE - Maintenance page should work perfectly!', 'success');
+                log(stepId, '🔍 If the real page still redirects, there must be a hidden issue...', 'warning');
+                
+            } catch (error) {
+                log(stepId, `❌ Error during simulation: ${error.message}`, 'error');
+            }
+        }
+
+        function step5() {
+            const stepId = 'step5-output';
+            document.getElementById(stepId).innerHTML = '';
+            
+            log(stepId, '🔗 Opening actual maintenance page...', 'info');
+            log(stepId, 'Make sure to watch the browser console for any errors!', 'warning');
+            
+            // Ensure token is set
+            step1();
+            
+            setTimeout(() => {
+                log(stepId, 'Opening maintenance.html in new tab...', 'info');
+                window.open('maintenance.html', '_blank');
+            }, 1000);
+        }
+
+        function redirectTest() {
+            const stepId = 'redirect-test';
+            document.getElementById(stepId).innerHTML = '';
+            
+            log(stepId, '🎯 TESTING REDIRECT BEHAVIOR...', 'info');
+            
+            // Set token first
+            step1();
+            
+            // Test the exact conditions that cause redirect
+            log(stepId, 'Testing redirect conditions:', 'info');
+            
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+            
+            log(stepId, `Condition 1: !token = ${!token}`, !token ? 'error' : 'success');
+            log(stepId, `Condition 2: user.role !== "admin" = ${user.role !== "admin"}`, 
+                user.role !== "admin" ? 'error' : 'success');
+            
+            const wouldRedirect = !token || user.role !== "admin";
+            
+            if (wouldRedirect) {
+                log(stepId, '❌ WOULD REDIRECT - This is the problem!', 'error');
+                log(stepId, `Problem: token=${!!token}, role=${user.role}`, 'error');
+            } else {
+                log(stepId, '✅ WOULD NOT REDIRECT - Auth is correct', 'success');
+                log(stepId, '🤔 If the real page still redirects, there must be another issue...', 'warning');
+                
+                // Create a countdown test
+                log(stepId, '⏱️ Testing if something else triggers redirect after 3 seconds...', 'info');
+                
+                let countdown = 5;
+                const countdownEl = document.createElement('div');
+                countdownEl.className = 'countdown';
+                document.getElementById(stepId).appendChild(countdownEl);
+                
+                const interval = setInterval(() => {
+                    countdownEl.textContent = `Waiting ${countdown} seconds to see if anything triggers...`;
+                    countdown--;
+                    
+                    if (countdown < 0) {
+                        clearInterval(interval);
+                        countdownEl.textContent = '✅ No unexpected redirect triggered!';
+                        countdownEl.style.color = '#28a745';
+                    }
+                }, 1000);
+            }
+        }
+
+        // Internal versions for simulation
+        function step2Internal() {
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+            return !(!token || user.role !== "admin");
+        }
+
+        async function step3Internal() {
+            await api.maintenance.getAll();
+            await api.resources.getAll();
+            await api.maintenance.getStats();
+        }
+
+        // Global error handlers
+        window.onerror = function(message, source, lineno, colno, error) {
+            console.error('Global Error:', message, source, lineno);
+            return false;
+        };
+
+        window.addEventListener('unhandledrejection', function(event) {
+            console.error('Unhandled Promise Rejection:', event.reason);
+        });
+
+        // Auto-start
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Debug page loaded');
+        });
+    </script>
+</body>
+</html>

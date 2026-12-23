@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réserver un Ressource</title>
+    <link rel="stylesheet" href="reservation.css">
+</head>
+<body>
+
+    <header>
+        <h1>Réserver un Ressource</h1>
+    </header>
+
+    <main>
+        <section class="reservation-form-section">
+            <form class="reservation-form">
+                <label for="ressource">Choisir une ressource:</label>
+                <select id="ressource" name="ressource" required>
+                    <option value="">-- Sélectionner --</option>
+                    <option value="Salle">Salle</option>
+                    <option value="Equipement">Équipement</option>
+                </select>
+
+                <label for="date_debut">Date début:</label>
+                <input type="date" id="date_debut" name="date_debut" required>
+
+                <label for="date_fin">Date fin:</label>
+                <input type="date" id="date_fin" name="date_fin" required>
+
+                <label for="heure_debut">Heure début:</label>
+                <input type="time" id="heure_debut" name="heure_debut" required>
+
+                <label for="heure_fin">Heure fin:</label>
+                <input type="time" id="heure_fin" name="heure_fin" required>
+
+                <button type="submit" class="btn">Réserver</button>
+            </form>
+        </section>
+
+        <section class="available-resources">
+            <h2>Ressources Disponibles</h2>
+            <div class="filters">
+                <label for="type_filter">Filtrer par type:</label>
+                <select id="type_filter">
+                    <option value="all">Tous</option>
+                    <option value="Salle">Salle</option>
+                    <option value="Equipement">Équipement</option>
+                </select>
+
+                <label for="status_filter">Filtrer par statut:</label>
+                <select id="status_filter">
+                    <option value="all">Tous</option>
+                    <option value="Disponible">Disponible</option>
+                    <option value="Occupé">Occupé</option>
+                </select>
+            </div>
+
+            <div class="resource-list">
+                <div class="resource-card">
+                    <h3>Salle A1</h3>
+                    <p>Capacité: 30 étudiants</p>
+                    <p>Statut: Disponible</p>
+                </div>
+                <div class="resource-card">
+                    <h3>Équipement - Projecteur</h3>
+                    <p>État: Bon</p>
+                    <p>Statut: Disponible</p>
+                </div>
+                <!-- تستطيع إضافة المزيد من الموارد هنا -->
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Université de Khenchela - Gestion des Ressources</p>
+    </footer>
+
+</body>
+</html>

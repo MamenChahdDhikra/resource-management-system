@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Auth Debug</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; }
+        .test-section { background: #f4f4f4; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; padding: 10px; border-radius: 3px; }
+        .error { background: #f8d7da; color: #721c24; padding: 10px; border-radius: 3px; }
+        .warning { background: #fff3cd; color: #856404; padding: 10px; border-radius: 3px; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 3px; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; font-size: 12px; }
+        .highlight { background: #ffeb3b; padding: 2px 4px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Complete Authentication Debug</h1>
+    
+    <div class="test-section">
+        <h3>Step 1: Test API Loading</h3>
+        <button onclick="testApiLoading()">Test API Object</button>
+        <div id="api-test-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Step 2: Fresh Login Test</h3>
+        <button onclick="freshLoginTest()">Fresh Login Test</button>
+        <div id="login-test-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Step 3: Role Detection Deep Dive</h3>
+        <button onclick="roleDetectionTest()">Deep Role Test</button>
+        <div id="role-test-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Step 4: Maintenance Auth Simulation</h3>
+        <button onclick="maintenanceAuthTest()">Simulate Maintenance Auth</button>
+        <div id="maintenance-test-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Console Output</h3>
+        <div id="console-output" style="background: #000; color: #0f0; padding: 10px; font-family: monospace; max-height: 300px; overflow-y: auto;"></div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        // Capture console output
+        const originalLog = console.log;
+        const originalError = console.error;
+        const consoleOutput = document.getElementById('console-output');
+        
+        function addToConsole(message, type = 'log') {
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#f00' : '#0f0';
+            consoleOutput.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            addToConsole(args.join(' '), 'log');
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addToConsole(args.join(' '), 'error');
+        };
+
+        function setResult(elementId, content, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = content;
+            element.className = type;
+        }
+
+        function testApiLoading() {
+            console.log('🔍 Testing API object loading...');
+            
+            const apiExists = typeof api !== 'undefined';
+            const isAuthExists = typeof api?.isAuthenticated === 'function';
+            const getUserRoleExists = typeof api?.getUserRole === 'function';
+            
+            const result = `
+                <strong>API Object Test Results:</strong><br>
+                ✅ API object exists: <span class="highlight">${apiExists}</span><br>
+                ✅ isAuthenticated function: <span class="highlight">${isAuthExists}</span><br>
+                ✅ getUserRole function: <span class="highlight">${getUserRoleExists}</span><br>
+                📄 API keys: <span class="highlight">${apiExists ? Object.keys(api).join(', ') : 'N/A'}</span>
+            `;
+            
+            setResult('api-test-result', result, apiExists && isAuthExists && getUserRoleExists ? 'success' : 'error');
+        }
+
+        async function freshLoginTest() {
+            try {
+                console.log('🔐 Starting fresh login test...');
+                setResult('login-test-result', '🔄 Clearing auth and logging in...', 'warning');
+                
+                // Clear everything
+                localStorage.clear();
+                console.log('✅ LocalStorage cleared');
+                
+                // Login
+                const loginResult = await api.login('admin@example.com', 'admin123');
+                console.log('✅ Login response:', loginResult);
+                
+                // Check what was stored
+                const token = localStorage.getItem('token');
+                const role = localStorage.getItem('userRole');
+                const userData = localStorage.getItem('userData');
+                
+                console.log('📱 Stored token:', token ? 'Present' : 'Missing');
+                console.log('📱 Stored role:', role);
+                console.log('📱 Stored userData:', userData);
+                
+                const result = `
+                    <strong>Fresh Login Test Results:</strong><br>
+                    ✅ Login successful: <span class="highlight">${loginResult.success}</span><br>
+                    👤 User: <span class="highlight">${loginResult.user.prenom} ${loginResult.user.nom}</span><br>
+                    🎫 User role: <span class="highlight">${loginResult.user.role}</span><br>
+                    🔑 Token stored: <span class="highlight">${token ? 'Yes' : 'No'}</span><br>
+                    📱 Role stored: <span class="highlight">${role}</span><br>
+                    📊 UserData stored: <span class="highlight">${userData ? 'Yes' : 'No'}</span>
+                `;
+                
+                setResult('login-test-result', result, 'success');
+                
+            } catch (error) {
+                console.error('❌ Login test failed:', error);
+                setResult('login-test-result', `❌ Login failed: ${error.message}`, 'error');
+            }
+        }
+
+        function roleDetectionTest() {
+            console.log('👤 Testing role detection...');
+            
+            try {
+                // Direct localStorage access
+                const rawToken = localStorage.getItem('token');
+                const rawRole = localStorage.getItem('userRole');
+                const rawUserData = localStorage.getItem('userData');
+                
+                // API function calls
+                const apiAuth = api.isAuthenticated();
+                const apiRole = api.getUserRole();
+                
+                // Parse userData
+                let parsedUserData = null;
+                try {
+                    parsedUserData = rawUserData ? JSON.parse(rawUserData) : null;
+                } catch (e) {
+                    console.error('❌ Failed to parse userData:', e);
+                }
+                
+                const result = `
+                    <strong>Role Detection Deep Dive:</strong><br>
+                    <strong>🔍 Raw localStorage:</strong><br>
+                    • token: <span class="highlight">${rawToken ? 'Present (' + rawToken.substring(0, 20) + '...)' : 'Missing'}</span><br>
+                    • userRole: <span class="highlight">"${rawRole}"</span> (type: ${typeof rawRole})<br>
+                    • userData: <span class="highlight">${rawUserData ? 'Present' : 'Missing'}</span><br>
+                    <br>
+                    <strong>🔍 API Functions:</strong><br>
+                    • api.isAuthenticated(): <span class="highlight">${apiAuth}</span><br>
+                    • api.getUserRole(): <span class="highlight">"${apiRole}"</span> (type: ${typeof apiRole})<br>
+                    <br>
+                    <strong>🔍 Parsed Data:</strong><br>
+                    ${parsedUserData ? `<pre>${JSON.stringify(parsedUserData, null, 2)}</pre>` : 'No user data to parse'}<br>
+                    <br>
+                    <strong>🔍 Comparison Tests:</strong><br>
+                    • rawRole === "admin": <span class="highlight">${rawRole === 'admin'}</span><br>
+                    • apiRole === "admin": <span class="highlight">${apiRole === 'admin'}</span><br>
+                    • parsedUserData.role === "admin": <span class="highlight">${parsedUserData?.role === 'admin'}</span>
+                `;
+                
+                const isWorking = apiAuth && apiRole === 'admin';
+                setResult('role-test-result', result, isWorking ? 'success' : 'error');
+                
+                console.log('👤 Role detection summary:');
+                console.log('  - Raw role:', rawRole);
+                console.log('  - API role:', apiRole);
+                console.log('  - Is working:', isWorking);
+                
+            } catch (error) {
+                console.error('❌ Role detection test failed:', error);
+                setResult('role-test-result', `❌ Role detection failed: ${error.message}`, 'error');
+            }
+        }
+
+        function maintenanceAuthTest() {
+            console.log('🔧 Testing maintenance authentication logic...');
+            
+            try {
+                // This is the exact logic from maintenance.js checkAuth function
+                console.log('🔍 Starting maintenance auth simulation...');
+                
+                const step1 = api.isAuthenticated();
+                console.log('Step 1 - isAuthenticated():', step1);
+                
+                if (!step1) {
+                    setResult('maintenance-test-result', '❌ Failed at step 1: Not authenticated', 'error');
+                    return;
+                }
+                
+                const step2 = api.getUserRole();
+                console.log('Step 2 - getUserRole():', step2);
+                console.log('Step 2 - role type:', typeof step2);
+                
+                const step3 = step2 === 'admin';
+                console.log('Step 3 - role === "admin":', step3);
+                
+                if (!step3) {
+                    const result = `
+                        ❌ <strong>Failed at step 3: Role check</strong><br>
+                        • Role returned: <span class="highlight">"${step2}"</span><br>
+                        • Role type: <span class="highlight">${typeof step2}</span><br>
+                        • Comparison result: <span class="highlight">"${step2}" === "admin" = ${step3}</span><br>
+                        • This is why you see "Rôle actuel: ${step2 || 'non défini'}"
+                    `;
+                    setResult('maintenance-test-result', result, 'error');
+                    return;
+                }
+                
+                const result = `
+                    ✅ <strong>Maintenance auth simulation PASSED!</strong><br>
+                    • Step 1 (isAuthenticated): <span class="highlight">${step1}</span><br>
+                    • Step 2 (getUserRole): <span class="highlight">"${step2}"</span><br>
+                    • Step 3 (role check): <span class="highlight">${step3}</span><br>
+                    🎉 You should be able to access the maintenance page!
+                `;
+                setResult('maintenance-test-result', result, 'success');
+                
+            } catch (error) {
+                console.error('❌ Maintenance auth test failed:', error);
+                setResult('maintenance-test-result', `❌ Maintenance auth test failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Run API test on load
+        window.addEventListener('load', () => {
+            setTimeout(testApiLoading, 100);
+        });
+    </script>
+</body>
+</html>

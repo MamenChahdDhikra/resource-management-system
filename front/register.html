@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-fr="Créer un compte - Votre Site" data-ar="إنشاء حساب - موقعك">Créer un compte - Votre Site</title>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="login.css">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container">
+      <img src="images/images.png" alt="logo" class="logo" />
+      <ul class="nav-links">
+        <li><a href="index.html#home" data-fr="Accueil" data-ar="الرئيسية">Accueil</a></li>
+        <li><a href="index.html#about" data-fr="À propos" data-ar="من نحن">À propos</a></li>
+        <li><a href="index.html#features" data-fr="Fonctionnalités" data-ar="الوظائف">Fonctionnalités</a></li>
+        <li><a href="index.html#contact" data-fr="Contact" data-ar="اتصل بنا">Contact</a></li>
+        <li><a href="login.html" data-fr="Connexion" data-ar="تسجيل الدخول">Connexion</a></li>
+      </ul>
+
+      <div class="navbar-buttons">
+        <button id="lang-toggle" class="icon-btn" title="Changer la langue"><i class="fas fa-language"></i></button>
+        <button id="dark-mode-toggle" class="icon-btn" title="Mode nuit"><i class="fas fa-moon"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <section class="login-section">
+    <div class="login-container">
+      <h2 data-fr="Créer un compte" data-ar="إنشاء حساب">Créer un compte</h2>
+      <form id="registerForm" onsubmit="handleRegister(event)">
+        <div id="error-message" class="error-message" style="display: none; color: red; margin-bottom: 10px;"></div>
+
+        <input type="text" name="nom" id="nom" placeholder="Nom" required>
+        <input type="text" name="prenom" id="prenom" placeholder="Prénom" required>
+        <input type="email" name="email" id="email" placeholder="Adresse Email" required>
+        <input type="password" name="password" id="password" placeholder="Mot de Passe" required>
+
+        <select name="role" id="role" required>
+          <option value="">-- Sélectionnez un rôle --</option>
+          <option value="Etudiant">Étudiant</option>
+          <option value="Professeur">Professeur</option>
+          <option value="Employeur">Employeur</option>
+          <option value="Admin">Admin</option>
+        </select>
+
+        <!-- Role-specific fields -->
+        <input type="text" id="niveauField" name="niveau" placeholder="Niveau" style="display: none;">
+        <input type="text" id="specialiteField" name="specialite" placeholder="Spécialité" style="display: none;">
+        <input type="text" id="departementField" name="departement" placeholder="Département" style="display: none;">
+        <input type="text" id="gradeField" name="grade" placeholder="Grade" style="display: none;">
+        <input type="password" id="adminKeyField" name="adminKey" placeholder="Clé d'administration" style="display: none;">
+
+        <button type="submit">Créer un compte</button>
+      </form>
+
+      <p>
+        <span>Vous avez déjà un compte ?</span>
+        <a href="login.html">Se Connecter</a>
+      </p>
+    </div>
+  </section>
+
+  <footer class="footer" id="contact">
+    <p>&copy; 2025 Gestion des Ressources Communes - Tous droits réservés.</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="api.js"></script>
+  <script src="script.js"></script>
+
+  <script>
+   function handleRoleFields(role) {
+    const niveauField = document.getElementById('niveauField');
+    const specialiteField = document.getElementById('specialiteField');
+    const departementField = document.getElementById('departementField');
+    const gradeField = document.getElementById('gradeField');
+    const adminKeyField = document.getElementById('adminKeyField');
+
+    // Hide and reset all fields
+    [niveauField, specialiteField, departementField, gradeField, adminKeyField].forEach(field => {
+      field.style.display = 'none';
+      field.required = false;
+      field.value = '';
+    });
+
+    // Show fields based on role
+    if (role === 'Etudiant') {
+      niveauField.style.display = 'block';
+      niveauField.required = true;
+    } else if (role === 'Professeur') {
+      specialiteField.style.display = 'block';
+      specialiteField.required = true;
+      departementField.style.display = 'block';
+      departementField.required = true;
+    } else if (role === 'Employeur') {
+      departementField.style.display = 'block';
+      departementField.required = true;
+      gradeField.style.display = 'block';
+      gradeField.required = true;
+    } else if (role === 'Admin') {
+      adminKeyField.style.display = 'block';
+      adminKeyField.required = true;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const roleSelect = document.getElementById('role');
+
+    // عند تغيير الدور
+    roleSelect.addEventListener('change', () => {
+      handleRoleFields(roleSelect.value);
+    });
+
+    // ✅ نضيف هذا السطر لتشغيل دالة العرض عند أول تحميل
+    if (roleSelect.value) {
+      handleRoleFields(roleSelect.value);
+    }
+  });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const roleSelect = document.getElementById('role');
+      roleSelect.addEventListener('change', () => handleRoleFields(roleSelect.value));
+      handleRoleFields(roleSelect.value); // Trigger at first load
+    });
+
+    async function handleRegister(event) {
+      event.preventDefault();
+      const errorMessage = document.getElementById('error-message');
+      errorMessage.style.display = 'none';
+
+      try {
+        const role = document.getElementById('role').value;
+        console.log('Selected role:', role);
+
+        // Map frontend roles to backend roles
+        const roleMap = {
+          'Etudiant': 'etudiant',
+          'Professeur': 'enseignant',
+          'Employeur': 'enseignant',
+          'Admin': 'admin'
+        };
+
+        const userData = {
+          nom: document.getElementById('nom').value,
+          prenom: document.getElementById('prenom').value,
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+          role: roleMap[role] || 'etudiant',
+          telephone: '0600000000' // Default phone number
+        };
+
+        if (role === 'Etudiant') {
+          userData.niveau = document.getElementById('niveauField').value;
+        } else if (role === 'Professeur') {
+          userData.specialite = document.getElementById('specialiteField').value;
+          userData.departement = document.getElementById('departementField').value;
+        } else if (role === 'Employeur') {
+          userData.departement = document.getElementById('departementField').value;
+          userData.grade = document.getElementById('gradeField').value;
+        } else if (role === 'Admin') {
+          userData.adminKey = document.getElementById('adminKeyField').value;
+        }
+
+        console.log('Attempting registration with data:', userData);
+        const response = await api.register(userData);
+        console.log('Registration successful:', response);
+
+        // Check if admin is creating a user
+        const urlParams = new URLSearchParams(window.location.search);
+        const isAdminCreating = urlParams.get('admin') === 'true';
+        
+        if (isAdminCreating) {
+          // Admin creating a user - redirect back to user management
+          alert('Utilisateur créé avec succès!');
+          setTimeout(() => {
+            window.location.replace('utilisateurs.html');
+          }, 100);
+        } else {
+          // Use the role from the response (backend returns lowercase)
+          if (response.user.role === 'admin') {
+            console.log('Admin registration confirmed, redirecting to admin-dashboard.html');
+            setTimeout(() => {
+              window.location.replace('admin-dashboard.html');
+            }, 100);
+          } else {
+            console.log('Non-admin registration confirmed, redirecting to autres.html');
+            setTimeout(() => {
+              window.location.replace('autres.html');
+            }, 100);
+          }
+        }
+      } catch (error) {
+        console.error('Registration error:', error);
+        errorMessage.textContent = error.message;
+        errorMessage.style.display = 'block';
+      }
+    }
+
+    // Initial auth check
+    document.addEventListener('DOMContentLoaded', () => {
+      // Check if admin is creating a user
+      const urlParams = new URLSearchParams(window.location.search);
+      const isAdminCreating = urlParams.get('admin') === 'true';
+      
+      if (isAdminCreating) {
+        // Update page content for admin user creation
+        document.querySelector('h2').textContent = 'Créer un nouvel utilisateur';
+        document.querySelector('button[type="submit"]').textContent = 'Créer l\'utilisateur';
+        
+        // Hide the login link since admin is already logged in
+        const loginLink = document.querySelector('p');
+        if (loginLink) loginLink.style.display = 'none';
+        
+        // Add a back button
+        const backButton = document.createElement('button');
+        backButton.textContent = 'Retour à la gestion des utilisateurs';
+        backButton.type = 'button';
+        backButton.onclick = () => window.location.href = 'utilisateurs.html';
+        backButton.style.cssText = 'background-color: #6c757d; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin-top: 10px; width: 100%;';
+        document.querySelector('.login-container').appendChild(backButton);
+      } else if (api.isAuthenticated()) {
+        const userRole = api.getUserRole();
+        console.log('Initial auth check - user role:', userRole);
+        
+        if (userRole === 'admin') {
+          window.location.replace('admin-dashboard.html');
+        } else {
+          window.location.replace('autres.html');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
+

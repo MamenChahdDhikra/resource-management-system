@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Final Maintenance Test</title>
+</head>
+<body>
+    <h1>Final Maintenance Test</h1>
+    <p>Setting admin token and redirecting to maintenance page...</p>
+    <div id="status"></div>
+    
+    <script>
+        function log(message) {
+            document.getElementById('status').innerHTML += '<p>' + message + '</p>';
+            console.log(message);
+        }
+        
+        // Set fresh admin token
+        log('🔑 Setting fresh admin token...');
+        const adminData = {
+            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzVmYzZiNmE4YjdjNmNiODI5ZWRkZSIsImlhdCI6MTc0ODM3OTA1NywiZXhwIjoxNzQ4OTgzODU3fQ.Patc1F2kT6KlWQvaV00tISXTmIs25XGEK2LLQOYk_aA",
+            "user": {
+                "id": "6835fc6b6a8b7c6cb829edde",
+                "nom": "Admin",
+                "prenom": "Système",
+                "email": "admin@univ.dz",
+                "role": "admin"
+            }
+        };
+        
+        localStorage.setItem('token', adminData.token);
+        localStorage.setItem('user', JSON.stringify(adminData.user));
+        
+        log('✅ Admin token set successfully');
+        log('🔍 Verifying token...');
+        
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        
+        log('Token exists: ' + !!token);
+        log('User role: ' + user.role);
+        log('Is admin: ' + (user.role === 'admin'));
+        
+        if (token && user.role === 'admin') {
+            log('✅ All checks passed! Redirecting to maintenance page in 2 seconds...');
+            setTimeout(() => {
+                window.location.href = 'maintenance.html';
+            }, 2000);
+        } else {
+            log('❌ Auth check failed!');
+        }
+    </script>
+</body>
+</html>

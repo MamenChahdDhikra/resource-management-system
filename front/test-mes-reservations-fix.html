@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Mes Réservations Fix</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+        .step { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        .btn { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .btn:hover { background: #0056b3; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Testing "Mes Réservations" Fix</h1>
+    <p>This test validates that the "Erreur lors du chargement des réservations" issue has been resolved.</p>
+    
+    <div id="results"></div>
+    
+    <button class="btn" onclick="runCompleteTest()">🚀 Run Complete Test</button>
+    <button class="btn" onclick="clearAuthAndRetest()">🔄 Clear Auth & Retest</button>
+
+    <script src="api.js"></script>
+    <script>
+        let stepCount = 0;
+        
+        function addStep(title, content, type = 'info') {
+            stepCount++;
+            const resultsDiv = document.getElementById('results');
+            const stepDiv = document.createElement('div');
+            stepDiv.className = `step ${type}`;
+            stepDiv.innerHTML = `
+                <h3>Step ${stepCount}: ${title}</h3>
+                <div>${content}</div>
+            `;
+            resultsDiv.appendChild(stepDiv);
+        }
+        
+        function formatJSON(obj) {
+            return `<pre>${JSON.stringify(obj, null, 2)}</pre>`;
+        }
+        
+        async function runCompleteTest() {
+            document.getElementById('results').innerHTML = '';
+            stepCount = 0;
+            
+            try {
+                // Step 1: Check initial auth state
+                addStep('Check Authentication Status', 
+                    `Current auth state: ${api.isAuthenticated() ? '✅ Authenticated' : '❌ Not authenticated'}`, 
+                    'info');
+                
+                // Step 2: Clear old auth data
+                addStep('Clear Old Authentication Data', 
+                    'Clearing any existing tokens to start fresh...', 
+                    'info');
+                localStorage.removeItem('token');
+                localStorage.removeItem('userData');
+                localStorage.removeItem('userRole');
+                
+                // Step 3: Login as student
+                addStep('Login as Student', 'Attempting to login with student@university.ma...', 'info');
+                const loginResponse = await api.login('student@university.ma', 'student123');
+                addStep('Login Successful', 
+                    `✅ Logged in as: ${loginResponse.user.prenom} ${loginResponse.user.nom} (${loginResponse.user.role})` +
+                    formatJSON({
+                        token: loginResponse.token.substring(0, 20) + '...',
+                        user: loginResponse.user
+                    }), 
+                    'success');
+                
+                // Step 4: Test the fixed endpoint
+                addStep('Test My Reservations Endpoint', 'Testing api.reservations.getMy()...', 'info');
+                const reservationsResponse = await api.reservations.getMy();
+                addStep('My Reservations Endpoint Working', 
+                    `✅ Successfully retrieved reservations: ${reservationsResponse.data.length} reservations found` +
+                    formatJSON(reservationsResponse), 
+                    'success');
+                
+                // Step 5: Test profile endpoint
+                addStep('Test User Profile', 'Testing user profile endpoint...', 'info');
+                const profileResponse = await api.getUserProfile();
+                addStep('Profile Endpoint Working', 
+                    `✅ Profile loaded: ${profileResponse.user.prenom} ${profileResponse.user.nom}` +
+                    formatJSON(profileResponse.user), 
+                    'success');
+                
+                // Step 6: Test the actual page functionality
+                addStep('Simulate Mes Réservations Page Load', 'Testing the actual page logic...', 'info');
+                
+                // Simulate the loadUserReservations function
+                try {
+                    const pageTestResponse = await api.reservations.getMy();
+                    const reservations = pageTestResponse.data || pageTestResponse.reservations || pageTestResponse || [];
+                    
+                    addStep('Page Logic Test Complete', 
+                        `✅ The "Mes Réservations" page logic works correctly!<br>` +
+                        `- API call succeeds: ✅<br>` +
+                        `- Data structure valid: ✅<br>` +
+                        `- Found ${reservations.length} reservations<br>` +
+                        `- No "Token invalide, utilisateur introuvable" error: ✅`, 
+                        'success');
+                } catch (pageError) {
+                    addStep('Page Logic Test Failed', 
+                        `❌ Page logic test failed: ${pageError.message}`, 
+                        'error');
+                }
+                
+                // Step 7: Create a test reservation
+                addStep('Create Test Reservation', 'Creating a test reservation to verify full functionality...', 'info');
+                try {
+                    // Get available resources first
+                    const resourcesResponse = await api.resources.getPublic();
+                    if (resourcesResponse.data && resourcesResponse.data.length > 0) {
+                        const testResource = resourcesResponse.data[0];
+                        
+                        // Create reservation for tomorrow
+                        const tomorrow = new Date();
+                        tomorrow.setDate(tomorrow.getDate() + 1);
+                        const dateStr = tomorrow.toISOString().split('T')[0];
+                        
+                        const reservationData = {
+                            ressource: testResource._id,
+                            dateDebut: dateStr,
+                            dateFin: dateStr,
+                            heureDebut: '09:00',
+                            heureFin: '11:00',
+                            motif: 'Test de fonctionnalité'
+                        };
+                        
+                        const createResponse = await api.reservations.create(reservationData);
+                        addStep('Test Reservation Created', 
+                            `✅ Successfully created test reservation for ${testResource.nom}` +
+                            formatJSON(createResponse), 
+                            'success');
+                        
+                        // Now test getting reservations again
+                        const updatedReservations = await api.reservations.getMy();
+                        addStep('Verify Reservation Appears', 
+                            `✅ Reservation list updated: ${updatedReservations.data.length} reservations (including new test reservation)`, 
+                            'success');
+                            
+                    } else {
+                        addStep('No Resources Available', 'No resources found to create test reservation', 'info');
+                    }
+                } catch (reservationError) {
+                    addStep('Test Reservation Failed', 
+                        `⚠️ Could not create test reservation: ${reservationError.message} (This is OK if reservation creation has specific validation rules)`, 
+                        'info');
+                }
+                
+                // Final summary
+                addStep('🎉 Test Complete', 
+                    `<strong>SUMMARY:</strong><br>` +
+                    `✅ Authentication working correctly<br>` +
+                    `✅ api.reservations.getMy() endpoint working<br>` +
+                    `✅ User profile loading correctly<br>` +
+                    `✅ "Mes Réservations" page logic fixed<br>` +
+                    `✅ No "Token invalide, utilisateur introuvable" error<br><br>` +
+                    `<strong>The fix has been successfully applied!</strong> The "Mes Réservations" page should now load without errors.`, 
+                    'success');
+                
+            } catch (error) {
+                console.error('Test failed:', error);
+                addStep('❌ Test Failed', 
+                    `Test failed with error: ${error.message}<br>` +
+                    `Details: ${formatJSON(error)}`, 
+                    'error');
+            }
+        }
+        
+        async function clearAuthAndRetest() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('userData');
+            localStorage.removeItem('userRole');
+            await runCompleteTest();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"success":true,"message":"Connexion réussie","token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzYyOWE1M2Y0OGI1MGI5N2ZmZDc1NiIsImlhdCI6MTc0ODM4OTQ2NywiZXhwIjoxNzQ4OTk0MjY3fQ.nEKozWNfUJCratuzEcpDUkDDBHZ_tOJDk65ZIpQeVC0","user":{"id":"683629a53f48b50b97ffd756","nom":"Admin","prenom":"User","email":"admin@test.com","role":"admin"}}

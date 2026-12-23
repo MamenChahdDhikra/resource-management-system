@@ -1,0 +1,98 @@
+/* Style de base */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Arial', sans-serif;
+}
+
+body {
+    background: #f5f7fa;
+    background: url('1.jpg') ;
+    color: #17016a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    background-color: #01063d;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+main {
+    flex: 1;
+    padding: 20px;
+}
+
+.form-section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 8px rgb(16, 1, 75);
+}
+
+.reservation-form .form-group {
+    margin-bottom: 15px;
+}
+
+.reservation-form label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+.reservation-form input,
+.reservation-form select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #0e0051;
+    border-radius: 5px;
+}
+
+.btn {
+    background-color: #ff7300;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.btn:hover {
+    background-color: #218838;
+}
+
+.available-resources {
+    background: #e9f0f7;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+.available-resources h2 {
+    margin-bottom: 15px;
+}
+
+.ressource-list {
+    list-style: none;
+}
+
+.ressource-list li {
+    padding: 10px;
+    background: white;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    box-shadow: 0 1px 4px rgb(1, 8, 58);
+}
+
+footer {
+    text-align: center;
+    background:#01063d;
+    color: white;
+    padding: 15px;
+    font-size: 14px;
+}

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive Maintenance Debug</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background: #f8f9fa;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section {
+            background: white;
+            margin: 15px 0;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .log { 
+            background: #f8f9fa; 
+            padding: 8px 12px; 
+            margin: 3px 0; 
+            border-left: 3px solid #007bff; 
+            font-family: monospace;
+            font-size: 13px;
+        }
+        .error { 
+            border-left-color: #dc3545; 
+            background: #f8d7da; 
+            color: #721c24;
+        }
+        .success { 
+            border-left-color: #28a745; 
+            background: #d4edda; 
+            color: #155724;
+        }
+        .warning {
+            border-left-color: #ffc107;
+            background: #fff3cd;
+            color: #856404;
+        }
+        #output {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            background: white;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .status-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .status-card h4 { margin: 0 0 10px 0; color: #495057; }
+        .status-value { font-size: 24px; font-weight: bold; color: #007bff; }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Comprehensive Maintenance Debug Test</h1>
+        
+        <div class="section">
+            <h3>📋 Test Controls</h3>
+            <button onclick="clearLogs()">Clear Logs</button>
+            <button onclick="setFreshToken()">Set Fresh Admin Token</button>
+            <button onclick="runFullTest()">Run Full Test</button>
+            <button onclick="testMaintenancePage()">Test Maintenance Page Sequence</button>
+            <button onclick="openActualMaintenancePage()">Open Actual Maintenance Page</button>
+        </div>
+
+        <div class="section">
+            <h3>📊 Current Status</h3>
+            <div class="status-grid">
+                <div class="status-card">
+                    <h4>Token Status</h4>
+                    <div class="status-value" id="tokenStatus">❓</div>
+                </div>
+                <div class="status-card">
+                    <h4>User Role</h4>
+                    <div class="status-value" id="userRole">❓</div>
+                </div>
+                <div class="status-card">
+                    <h4>Auth Valid</h4>
+                    <div class="status-value" id="authValid">❓</div>
+                </div>
+                <div class="status-card">
+                    <h4>API Status</h4>
+                    <div class="status-value" id="apiStatus">❓</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h3>📝 Debug Logs</h3>
+            <div id="output"></div>
+        </div>
+
+        <div class="section">
+            <h3>🔍 Detailed Analysis</h3>
+            <div id="analysis"></div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        let testResults = {};
+        
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'log error' : 
+                            type === 'success' ? 'log success' : 
+                            type === 'warning' ? 'log warning' : 'log';
+            output.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            output.scrollTop = output.scrollHeight;
+            console.log(`[${timestamp}] ${message}`);
+        }
+
+        function clearLogs() {
+            document.getElementById('output').innerHTML = '';
+            document.getElementById('analysis').innerHTML = '';
+        }
+
+        function updateStatus(tokenExists, userRole, authValid, apiWorking) {
+            document.getElementById('tokenStatus').textContent = tokenExists ? '✅' : '❌';
+            document.getElementById('userRole').textContent = userRole || '❓';
+            document.getElementById('authValid').textContent = authValid ? '✅' : '❌';
+            document.getElementById('apiStatus').textContent = apiWorking ? '✅' : '❌';
+        }
+
+        function setFreshToken() {
+            log('🔑 Setting fresh admin token...', 'info');
+            
+            // Fresh token from recent login
+            const adminData = {
+                "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzVmYzZiNmE4YjdjNmNiODI5ZWRkZSIsImlhdCI6MTc0ODM3OTA1NywiZXhwIjoxNzQ4OTgzODU3fQ.Patc1F2kT6KlWQvaV00tISXTmIs25XGEK2LLQOYk_aA",
+                "user": {
+                    "id": "6835fc6b6a8b7c6cb829edde",
+                    "nom": "Admin",
+                    "prenom": "Système",
+                    "email": "admin@univ.dz",
+                    "role": "admin"
+                }
+            };
+            
+            localStorage.setItem('token', adminData.token);
+            localStorage.setItem('user', JSON.stringify(adminData.user));
+            
+            log('✅ Fresh admin token set successfully', 'success');
+            checkCurrentAuth();
+        }
+
+        function checkCurrentAuth() {
+            log('🔍 Checking current authentication state...', 'info');
+            
+            const token = localStorage.getItem('token');
+            const userStr = localStorage.getItem('user');
+            const user = userStr ? JSON.parse(userStr) : null;
+            
+            log(`Token exists: ${!!token}`, token ? 'success' : 'error');
+            log(`User data exists: ${!!user}`, user ? 'success' : 'error');
+            
+            if (user) {
+                log(`User role: ${user.role}`, user.role === 'admin' ? 'success' : 'warning');
+                log(`User email: ${user.email}`);
+            }
+            
+            // Run the exact same check as maintenance.js
+            const authResult = maintenanceAuthCheck();
+            log(`Maintenance auth check result: ${authResult}`, authResult ? 'success' : 'error');
+            
+            updateStatus(!!token, user?.role, authResult, false);
+            return authResult;
+        }
+
+        // Exact copy of the maintenance.js checkAuth logic
+        function maintenanceAuthCheck() {
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+            log("🔍 Running maintenance.js auth check logic...", 'info');
+            log(`Token exists: ${!!token}`);
+            log(`User object: ${JSON.stringify(user)}`);
+            log(`User role: ${user.role}`);
+
+            if (!token) {
+                log("❌ No token found - would redirect", 'error');
+                return false;
+            }
+
+            if (user.role !== "admin") {
+                log(`❌ User is not admin - role: ${user.role} - would redirect`, 'error');
+                return false;
+            }
+
+            log("✅ Auth check passed!", 'success');
+            return true;
+        }
+
+        async function testAPICalls() {
+            log('🌐 Testing API calls...', 'info');
+            let apiWorking = true;
+            
+            try {
+                // Test maintenance.getAll()
+                log('📋 Testing maintenance.getAll()...', 'info');
+                const maintenances = await api.maintenance.getAll();
+                log(`getAll() response: ${JSON.stringify(maintenances)}`, 
+                    maintenances.success ? 'success' : 'error');
+                if (!maintenances.success) apiWorking = false;
+
+                // Test maintenance.getStats()
+                log('📊 Testing maintenance.getStats()...', 'info');
+                const stats = await api.maintenance.getStats();
+                log(`getStats() response: ${JSON.stringify(stats)}`, 
+                    stats.success ? 'success' : 'error');
+                if (!stats.success) apiWorking = false;
+
+                // Test resources.getAll()
+                log('🏢 Testing resources.getAll()...', 'info');
+                const resources = await api.resources.getAll();
+                log(`resources.getAll() response: ${JSON.stringify(resources)}`, 
+                    resources.success ? 'success' : 'error');
+                if (!resources.success) apiWorking = false;
+
+                testResults.apiCalls = { maintenances, stats, resources };
+                
+            } catch (error) {
+                log(`❌ API call error: ${error.message}`, 'error');
+                apiWorking = false;
+                testResults.apiError = error.message;
+            }
+            
+            updateStatus(true, 'admin', true, apiWorking);
+            return apiWorking;
+        }
+
+        async function runFullTest() {
+            log('🚀 Starting comprehensive test...', 'info');
+            clearLogs();
+            
+            // Step 1: Set token
+            setFreshToken();
+            
+            // Step 2: Wait a moment
+            await new Promise(resolve => setTimeout(resolve, 100));
+            
+            // Step 3: Check auth
+            const authValid = checkCurrentAuth();
+            
+            if (!authValid) {
+                log('❌ Auth check failed - stopping test', 'error');
+                return;
+            }
+            
+            // Step 4: Test API calls
+            const apiWorking = await testAPICalls();
+            
+            // Step 5: Show analysis
+            showAnalysis();
+            
+            log('✅ Comprehensive test completed', 'success');
+        }
+
+        function showAnalysis() {
+            const analysis = document.getElementById('analysis');
+            let html = '<h4>🔍 Test Analysis</h4>';
+            
+            html += '<h5>Authentication State:</h5>';
+            html += `<pre>${JSON.stringify({
+                tokenExists: !!localStorage.getItem('token'),
+                user: JSON.parse(localStorage.getItem('user') || '{}'),
+                authValid: maintenanceAuthCheck()
+            }, null, 2)}</pre>`;
+            
+            if (testResults.apiCalls) {
+                html += '<h5>API Call Results:</h5>';
+                html += `<pre>${JSON.stringify(testResults.apiCalls, null, 2)}</pre>`;
+            }
+            
+            if (testResults.apiError) {
+                html += '<h5>API Errors:</h5>';
+                html += `<p class="error">${testResults.apiError}</p>`;
+            }
+            
+            analysis.innerHTML = html;
+        }
+
+        async function testMaintenancePage() {
+            log('🔧 Testing exact maintenance page sequence...', 'info');
+            
+            // Simulate the exact DOMContentLoaded sequence from maintenance.js
+            log('📄 Simulating maintenance.js initialization...', 'info');
+            
+            // Step 1: checkAuth() equivalent
+            const authResult = maintenanceAuthCheck();
+            if (!authResult) {
+                log('❌ Auth check failed - maintenance page would redirect in 3 seconds', 'error');
+                return;
+            }
+            
+            log('✅ Auth check passed - continuing with page load...', 'success');
+            
+            // Step 2: loadMaintenances() equivalent
+            try {
+                log('📋 Loading maintenances (simulating loadMaintenances())...', 'info');
+                const response = await api.maintenance.getAll();
+                log(`Maintenances response: ${JSON.stringify(response)}`, 
+                    response.success ? 'success' : 'error');
+                
+                if (!response.success) {
+                    log('❌ Failed to load maintenances - this might cause issues', 'error');
+                }
+            } catch (error) {
+                log(`❌ Error loading maintenances: ${error.message}`, 'error');
+            }
+            
+            // Step 3: loadResources() equivalent
+            try {
+                log('🏢 Loading resources (simulating loadResources())...', 'info');
+                const response = await api.resources.getAll();
+                log(`Resources response: ${JSON.stringify(response)}`, 
+                    response.success ? 'success' : 'error');
+            } catch (error) {
+                log(`❌ Error loading resources: ${error.message}`, 'error');
+            }
+            
+            // Step 4: loadMaintenanceStats() equivalent
+            try {
+                log('📊 Loading stats (simulating loadMaintenanceStats())...', 'info');
+                const response = await api.maintenance.getStats();
+                log(`Stats response: ${JSON.stringify(response)}`, 
+                    response.success ? 'success' : 'error');
+            } catch (error) {
+                log(`❌ Error loading stats: ${error.message}`, 'error');
+            }
+            
+            log('✅ Maintenance page sequence test completed', 'success');
+        }
+
+        function openActualMaintenancePage() {
+            log('🔗 Opening actual maintenance page...', 'info');
+            log('⚠️ Make sure to check browser console for any errors', 'warning');
+            
+            // Ensure fresh token is set
+            setFreshToken();
+            
+            // Wait a moment then open
+            setTimeout(() => {
+                window.open('maintenance.html', '_blank');
+            }, 500);
+        }
+
+        // Override console methods to capture any errors
+        const originalError = console.error;
+        const originalWarn = console.warn;
+        
+        console.error = function(...args) {
+            log(`Console Error: ${args.join(' ')}`, 'error');
+            originalError.apply(console, args);
+        };
+        
+        console.warn = function(...args) {
+            log(`Console Warning: ${args.join(' ')}`, 'warning');
+            originalWarn.apply(console, args);
+        };
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            log('🚀 Debug page loaded', 'info');
+            checkCurrentAuth();
+        });
+    </script>
+</body>
+</html>

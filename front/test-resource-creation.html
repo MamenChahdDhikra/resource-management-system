@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Création de Ressources</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            background-color: #f5f5f5;
+        }
+        .test-section { 
+            background: white; 
+            margin: 20px 0; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { color: #28a745; font-weight: bold; }
+        .error { color: #dc3545; font-weight: bold; }
+        .warning { color: #ffc107; font-weight: bold; }
+        .info { color: #17a2b8; font-weight: bold; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        .log { 
+            background: #f8f9fa; 
+            border: 1px solid #e9ecef; 
+            padding: 10px; 
+            border-radius: 4px; 
+            font-family: monospace; 
+            white-space: pre-wrap; 
+            max-height: 300px; 
+            overflow-y: auto;
+        }
+        .status { 
+            padding: 10px; 
+            border-radius: 4px; 
+            margin: 10px 0; 
+        }
+        .status.success { background: #d4edda; border: 1px solid #c3e6cb; }
+        .status.error { background: #f8d7da; border: 1px solid #f5c6cb; }
+        .status.warning { background: #fff3cd; border: 1px solid #ffeaa7; }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test de Création de Ressources - Fix de Validation</h1>
+    
+    <div class="test-section">
+        <h2>1. Configuration du Test</h2>
+        <div id="setup-status">En attente...</div>
+        <button onclick="setupTest()">Configurer Token Admin</button>
+        <div id="setup-log" class="log"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Test Création Salle</h2>
+        <div id="salle-status">En attente...</div>
+        <button onclick="testCreateSalle()">Créer Salle Test</button>
+        <div id="salle-log" class="log"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. Test Création Équipement</h2>
+        <div id="equipement-status">En attente...</div>
+        <button onclick="testCreateEquipement()">Créer Équipement Test</button>
+        <div id="equipement-log" class="log"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. Test avec Données Invalides</h2>
+        <div id="invalid-status">En attente...</div>
+        <button onclick="testInvalidData()">Tester Données Invalides</button>
+        <div id="invalid-log" class="log"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>5. Formulaire Manuel de Test</h2>
+        <form onsubmit="testManualResource(event)">
+            <div class="form-group">
+                <label for="manual-type">Type:</label>
+                <select id="manual-type" required>
+                    <option value="">-- Sélectionnez --</option>
+                    <option value="Salle">Salle</option>
+                    <option value="Equipement">Équipement</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="manual-nom">Nom:</label>
+                <input type="text" id="manual-nom" required>
+            </div>
+            <div class="form-group">
+                <label for="manual-description">Description:</label>
+                <textarea id="manual-description"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="manual-localisation">Localisation:</label>
+                <input type="text" id="manual-localisation">
+            </div>
+            <div class="form-group" id="manual-capacite-group" style="display: none;">
+                <label for="manual-capacite">Capacité:</label>
+                <input type="number" id="manual-capacite" min="1">
+            </div>
+            <div class="form-group" id="manual-etat-group" style="display: none;">
+                <label for="manual-etat">État:</label>
+                <select id="manual-etat">
+                    <option value="Bon">Bon</option>
+                    <option value="Moyen">Moyen</option>
+                    <option value="Mauvais">Mauvais</option>
+                    <option value="En maintenance">En maintenance</option>
+                </select>
+            </div>
+            <button type="submit">Créer Ressource Manuelle</button>
+        </form>
+        <div id="manual-status">En attente...</div>
+        <div id="manual-log" class="log"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>6. Résultat Final</h2>
+        <div id="final-result" class="status warning">
+            <strong>Tests en cours...</strong><br>
+            Veuillez exécuter tous les tests ci-dessus pour obtenir le résultat final.
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080';
+        
+        function log(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            const typeIcon = {
+                'info': 'ℹ️',
+                'success': '✅',
+                'error': '❌',
+                'warning': '⚠️'
+            };
+            element.textContent += `[${timestamp}] ${typeIcon[type]} ${message}\n`;
+            element.scrollTop = element.scrollHeight;
+        }
+
+        function setStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.className = `status ${type}`;
+            element.innerHTML = `<strong>${message}</strong>`;
+        }
+
+        async function apiRequest(endpoint, options = {}) {
+            const token = localStorage.getItem('token');
+            const config = {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token && { 'Authorization': `Bearer ${token}` })
+                },
+                ...options
+            };
+            
+            const response = await fetch(`${API_BASE}${endpoint}`, config);
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || `HTTP ${response.status}`);
+            }
+            
+            return data;
+        }
+
+        function setupTest() {
+            setStatus('setup-status', 'Configuration du token admin...', 'warning');
+            log('setup-log', 'Configuration du token admin pour les tests');
+            
+            // Use the known admin token
+            const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzYyOWE1M2Y0OGI1MGI5N2ZmZDc1NiIsImlhdCI6MTc0ODM4MDA2OSwiZXhwIjoxNzQ4OTg0ODY5fQ.C-BermT48-pdSW8-16q9mwPtweoRag-bBZ6-nkYVwIA";
+            const user = {
+                id: "683629a53f48b50b97ffd756",
+                nom: "Admin",
+                prenom: "User", 
+                email: "admin@test.com",
+                role: "admin"
+            };
+            
+            localStorage.setItem('token', token);
+            localStorage.setItem('user', JSON.stringify(user));
+            
+            setStatus('setup-status', '✅ Token admin configuré', 'success');
+            log('setup-log', 'Token admin configuré avec succès', 'success');
+        }
+
+        async function testCreateSalle() {
+            setStatus('salle-status', 'Test création salle...', 'warning');
+            log('salle-log', 'Début du test de création de salle');
+            
+            const salleData = {
+                nom: 'Salle Test ' + Date.now(),
+                type: 'Salle',
+                description: 'Salle de test automatique',
+                localisation: 'Bâtiment A - Étage 2',
+                capacite: 30,
+                equipements: ['Projecteur', 'Tableau blanc', 'Climatisation']
+            };
+            
+            try {
+                log('salle-log', `Données envoyées: ${JSON.stringify(salleData)}`, 'info');
+                
+                const response = await apiRequest('/api/resources', {
+                    method: 'POST',
+                    body: JSON.stringify(salleData)
+                });
+                
+                log('salle-log', `Réponse: ${JSON.stringify(response)}`, 'success');
+                setStatus('salle-status', '✅ Salle créée avec succès', 'success');
+                
+            } catch (error) {
+                log('salle-log', `Erreur: ${error.message}`, 'error');
+                setStatus('salle-status', `❌ Échec: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCreateEquipement() {
+            setStatus('equipement-status', 'Test création équipement...', 'warning');
+            log('equipement-log', 'Début du test de création d\'équipement');
+            
+            const equipementData = {
+                nom: 'Ordinateur Test ' + Date.now(),
+                type: 'Equipement',
+                description: 'Ordinateur de test automatique',
+                localisation: 'Bureau 101',
+                etat: 'Bon',
+                marque: 'Dell',
+                modele: 'OptiPlex 7090'
+            };
+            
+            try {
+                log('equipement-log', `Données envoyées: ${JSON.stringify(equipementData)}`, 'info');
+                
+                const response = await apiRequest('/api/resources', {
+                    method: 'POST',
+                    body: JSON.stringify(equipementData)
+                });
+                
+                log('equipement-log', `Réponse: ${JSON.stringify(response)}`, 'success');
+                setStatus('equipement-status', '✅ Équipement créé avec succès', 'success');
+                
+            } catch (error) {
+                log('equipement-log', `Erreur: ${error.message}`, 'error');
+                setStatus('equipement-status', `❌ Échec: ${error.message}`, 'error');
+            }
+        }
+
+        async function testInvalidData() {
+            setStatus('invalid-status', 'Test données invalides...', 'warning');
+            log('invalid-log', 'Début du test avec données invalides');
+            
+            const tests = [
+                {
+                    name: 'Type invalide',
+                    data: { nom: 'Test', type: 'InvalidType' }
+                },
+                {
+                    name: 'Nom manquant',
+                    data: { type: 'Salle' }
+                },
+                {
+                    name: 'État invalide pour équipement',
+                    data: { nom: 'Test', type: 'Equipement', etat: 'InvalidState' }
+                }
+            ];
+            
+            let passed = 0;
+            
+            for (const test of tests) {
+                try {
+                    log('invalid-log', `Test: ${test.name}`, 'info');
+                    await apiRequest('/api/resources', {
+                        method: 'POST',
+                        body: JSON.stringify(test.data)
+                    });
+                    log('invalid-log', `${test.name}: ÉCHEC - aurait dû être rejeté`, 'error');
+                } catch (error) {
+                    log('invalid-log', `${test.name}: SUCCÈS - correctement rejeté (${error.message})`, 'success');
+                    passed++;
+                }
+            }
+            
+            if (passed === tests.length) {
+                setStatus('invalid-status', '✅ Validation fonctionne correctement', 'success');
+            } else {
+                setStatus('invalid-status', `⚠️ ${passed}/${tests.length} validations OK`, 'warning');
+            }
+        }
+
+        async function testManualResource(event) {
+            event.preventDefault();
+            setStatus('manual-status', 'Création ressource manuelle...', 'warning');
+            log('manual-log', 'Début de la création manuelle');
+            
+            const type = document.getElementById('manual-type').value;
+            const resourceData = {
+                nom: document.getElementById('manual-nom').value,
+                type: type,
+                description: document.getElementById('manual-description').value,
+                localisation: document.getElementById('manual-localisation').value
+            };
+            
+            if (type === 'Salle') {
+                const capacite = document.getElementById('manual-capacite').value;
+                if (capacite) resourceData.capacite = parseInt(capacite);
+            } else if (type === 'Equipement') {
+                resourceData.etat = document.getElementById('manual-etat').value;
+            }
+            
+            try {
+                log('manual-log', `Données: ${JSON.stringify(resourceData)}`, 'info');
+                
+                const response = await apiRequest('/api/resources', {
+                    method: 'POST',
+                    body: JSON.stringify(resourceData)
+                });
+                
+                log('manual-log', `Succès: ${JSON.stringify(response)}`, 'success');
+                setStatus('manual-status', '✅ Ressource créée avec succès', 'success');
+                
+                // Reset form
+                event.target.reset();
+                document.getElementById('manual-capacite-group').style.display = 'none';
+                document.getElementById('manual-etat-group').style.display = 'none';
+                
+            } catch (error) {
+                log('manual-log', `Erreur: ${error.message}`, 'error');
+                setStatus('manual-status', `❌ Erreur: ${error.message}`, 'error');
+            }
+        }
+
+        // Handle type change for manual form
+        document.getElementById('manual-type').addEventListener('change', function(e) {
+            const type = e.target.value;
+            document.getElementById('manual-capacite-group').style.display = type === 'Salle' ? 'block' : 'none';
+            document.getElementById('manual-etat-group').style.display = type === 'Equipement' ? 'block' : 'none';
+        });
+
+        function updateFinalResult() {
+            const setupOk = document.getElementById('setup-status').textContent.includes('✅');
+            const salleOk = document.getElementById('salle-status').textContent.includes('✅');
+            const equipementOk = document.getElementById('equipement-status').textContent.includes('✅');
+            const validationOk = document.getElementById('invalid-status').textContent.includes('✅');
+            
+            if (setupOk && salleOk && equipementOk && validationOk) {
+                setStatus('final-result', 
+                    '🎉 SUCCÈS: Le problème de validation est résolu!\n\n' +
+                    '✅ Configuration admin OK\n' +
+                    '✅ Création de salle fonctionnelle\n' +
+                    '✅ Création d\'équipement fonctionnelle\n' +
+                    '✅ Validation des données OK\n\n' +
+                    'Les ressources peuvent maintenant être créées sans erreur de validation.',
+                    'success'
+                );
+            } else {
+                setStatus('final-result',
+                    '⚠️ TESTS EN COURS: Certains tests n\'ont pas encore été exécutés\n\n' +
+                    `${setupOk ? '✅' : '⏳'} Configuration admin\n` +
+                    `${salleOk ? '✅' : '⏳'} Création de salle\n` +
+                    `${equipementOk ? '✅' : '⏳'} Création d\'équipement\n` +
+                    `${validationOk ? '✅' : '⏳'} Validation des données\n\n` +
+                    'Veuillez continuer les tests pour un diagnostic complet.',
+                    'warning'
+                );
+            }
+        }
+
+        // Check status periodically
+        setInterval(updateFinalResult, 2000);
+        
+        // Auto-setup on load
+        window.onload = function() {
+            setupTest();
+        };
+    </script>
+</body>
+</html>

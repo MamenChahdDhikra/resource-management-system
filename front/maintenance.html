@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maintenance</title>
+  <link rel="stylesheet" href="maintenance.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+  <header>
+    <h1><i class="fas fa-tools"></i> Gestion de la Maintenance</h1>
+    <div class="header-actions">
+      <button onclick="goBack()" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Retour
+      </button>
+      <button onclick="logout()" class="btn btn-logout">
+        <i class="fas fa-sign-out-alt"></i> Déconnexion
+      </button>
+    </div>
+  </header>
+
+  <!-- Messages -->
+  <div id="messageContainer"></div>
+
+  <!-- Loading Spinner -->
+  <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+    <i class="fas fa-spinner fa-spin"></i> Chargement...
+  </div>
+
+  <!-- Statistics Dashboard -->
+  <section class="stats-dashboard">
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <div class="stat-info">
+        <h3 id="activeMaintenanceCount">0</h3>
+        <p>Maintenances actives</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-info">
+        <h3 id="completedMaintenanceCount">0</h3>
+        <p>Maintenances terminées</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-calendar-alt"></i>
+      </div>
+      <div class="stat-info">
+        <h3 id="scheduledMaintenanceCount">0</h3>
+        <p>Maintenances programmées</p>
+      </div>
+    </div>
+  </section>
+  
+  <section class="liste-maintenance">
+    <div class="section-header">
+      <h2><i class="fas fa-list"></i> Maintenance en cours</h2>
+      <div class="actions">
+        <button onclick="refreshMaintenanceList()" class="btn btn-secondary">
+          <i class="fas fa-sync-alt"></i> Actualiser
+        </button>
+        <button onclick="showAddMaintenanceForm()" class="btn btn-primary">
+          <i class="fas fa-plus"></i> Nouvelle maintenance
+        </button>
+      </div>
+    </div>
+    
+    <div class="table-container">
+      <table id="maintenanceTable">
+        <thead>
+          <tr>
+            <th>Date début</th>
+            <th>Date fin prévue</th>
+            <th>Description</th>
+            <th>Ressource</th>
+            <th>Priorité</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="maintenanceTableBody">
+          <tr>
+            <td colspan="7" class="text-center">Chargement des données...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Add/Edit Maintenance Modal -->
+  <div id="maintenanceModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle"><i class="fas fa-tools"></i> Ajouter une maintenance</h3>
+        <button class="close-btn" onclick="closeMaintenanceModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <form id="maintenanceForm">
+        <input type="hidden" id="maintenanceId">
+        
+        <div class="form-group">
+          <label for="ressourceId">Ressource:</label>
+          <select id="ressourceId" name="ressourceId" required>
+            <option value="">Sélectionner une ressource...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description:</label>
+          <textarea id="description" name="description" rows="3" required 
+                    placeholder="Description détaillée de la maintenance..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dateDebut">Date de début:</label>
+            <input type="datetime-local" id="dateDebut" name="dateDebut" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="dateFinPrevue">Date de fin prévue:</label>
+            <input type="datetime-local" id="dateFinPrevue" name="dateFinPrevue" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="priorite">Priorité:</label>
+            <select id="priorite" name="priorite" required>
+              <option value="faible">Faible</option>
+              <option value="moyenne">Moyenne</option>
+              <option value="haute">Haute</option>
+              <option value="urgente">Urgente</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="statut">Statut:</label>
+            <select id="statut" name="statut" required>
+              <option value="programmee">Programmée</option>
+              <option value="en_cours">En cours</option>
+              <option value="terminee">Terminée</option>
+              <option value="annulee">Annulée</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Notes additionnelles:</label>
+          <textarea id="notes" name="notes" rows="2" 
+                    placeholder="Notes ou instructions spéciales..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeMaintenanceModal()">
+            Annuler
+          </button>
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirmDeleteModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <h3><i class="fas fa-exclamation-triangle"></i> Confirmer la suppression</h3>
+      <p>Êtes-vous sûr de vouloir supprimer cette maintenance ?</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeConfirmDeleteModal()">Annuler</button>
+        <button class="btn btn-danger" onclick="confirmDeleteMaintenance()">
+          <i class="fas fa-trash-alt"></i> Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="maintenance.js"></script>
+</body>
+</html>

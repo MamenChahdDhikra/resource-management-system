@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des Ressources</title>
+  <link rel="stylesheet" href="gestion-ressources.css">
+</head>
+<body>
+  <script src="api.js"></script>
+  <script>
+    // Check if user is authenticated and is admin
+    if (!api.isAuthenticated()) {
+      window.location.replace('login.html');
+    } else if (api.getUserRole() !== 'admin') {
+      alert('Accès refusé: Administration requise');
+      window.location.replace('autres.html');
+    }
+  </script>
+
+  <header>
+    <h1>Gestion des Ressources</h1>
+    <button onclick="goBack()" style="position: absolute; right: 20px; top: 20px; background-color: #ff6a00; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Retour</button>
+  </header>
+
+  <section class="ajout-ressource" style="background: white; padding: 20px; margin: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+    <h2>Ajouter une Ressource</h2>
+    <div id="error-message" style="display: none; color: red; margin-bottom: 10px; padding: 10px; background: #ffe6e6; border-radius: 5px;"></div>
+    <div id="success-message" style="display: none; color: green; margin-bottom: 10px; padding: 10px; background: #e6ffe6; border-radius: 5px;"></div>
+    
+    <form id="resourceForm" onsubmit="handleAddResource(event)">
+      <div style="margin-bottom: 15px;">
+        <label for="type" style="display: block; margin-bottom: 5px; font-weight: bold;">Type:</label>
+        <select id="type" onchange="changerFormulaire()" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+          <option value="">-- Sélectionnez un type --</option>
+          <option value="salle">Salle</option>
+          <option value="equipement">Équipement</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 15px;">
+        <label for="nom" style="display: block; margin-bottom: 5px; font-weight: bold;">Nom:</label>
+        <input type="text" id="nom" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+      </div>
+
+      <div style="margin-bottom: 15px;">
+        <label for="description" style="display: block; margin-bottom: 5px; font-weight: bold;">Description:</label>
+        <textarea id="description" rows="3" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; resize: vertical;"></textarea>
+      </div>
+
+      <div style="margin-bottom: 15px;">
+        <label for="localisation" style="display: block; margin-bottom: 5px; font-weight: bold;">Localisation:</label>
+        <input type="text" id="localisation" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+      </div>
+
+      <div id="salleFields" style="display: none;">
+        <div style="margin-bottom: 15px;">
+          <label for="capacite" style="display: block; margin-bottom: 5px; font-weight: bold;">Capacité:</label>
+          <input type="number" id="capacite" min="1" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+          <label for="equipements" style="display: block; margin-bottom: 5px; font-weight: bold;">Équipements disponibles:</label>
+          <textarea id="equipements" rows="2" placeholder="Ex: Projecteur, Tableau blanc, Ordinateur..." style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; resize: vertical;"></textarea>
+        </div>
+      </div>
+
+      <div id="equipementFields" style="display: none;">        <div style="margin-bottom: 15px;">
+          <label for="etat" style="display: block; margin-bottom: 5px; font-weight: bold;">État:</label>
+          <select id="etat" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <option value="Bon">Bon</option>
+            <option value="Moyen">Moyen</option>
+            <option value="Mauvais">Mauvais</option>
+            <option value="En maintenance">En maintenance</option>
+          </select>
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+          <label for="marque" style="display: block; margin-bottom: 5px; font-weight: bold;">Marque:</label>
+          <input type="text" id="marque" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+          <label for="modele" style="display: block; margin-bottom: 5px; font-weight: bold;">Modèle:</label>
+          <input type="text" id="modele" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+        </div>
+      </div>
+
+      <button type="submit" style="background-color: #28a745; color: white; padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px;">Ajouter la ressource</button>
+    </form>
+  </section>
+
+  <section class="liste-ressources" style="background: white; padding: 20px; margin: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+    <h2>Liste des Ressources</h2>
+    <div id="loading-resources" style="text-align: center; padding: 20px;">Chargement des ressources...</div>
+    <div id="error-resources" style="display: none; color: red; margin-bottom: 10px; padding: 10px; background: #ffe6e6; border-radius: 5px;"></div>
+    
+    <div id="resources-container" style="display: none;">
+      <div style="margin-bottom: 15px;">
+        <input type="text" id="searchResourceInput" placeholder="Rechercher par nom, type ou localisation..." style="padding: 8px; width: 300px; border: 1px solid #ddd; border-radius: 4px;">
+        <button onclick="loadResources()" style="padding: 8px 15px; margin-left: 10px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Actualiser</button>
+      </div>
+      
+      <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+          <tr style="background-color: #f8f9fa;">
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Nom</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Type</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Localisation</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Détails</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Statut</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="resources-tbody">
+          <!-- Resources will be loaded dynamically -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Resource Edit Modal -->
+    <div id="editResourceModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+      <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 20px; border-radius: 8px; width: 500px; max-height: 80vh; overflow-y: auto;">
+        <h3>Modifier la ressource</h3>
+        <form id="editResourceForm" onsubmit="handleResourceUpdate(event)">
+          <input type="hidden" id="editResourceId">
+          
+          <div style="margin-bottom: 15px;">
+            <label>Nom:</label>
+            <input type="text" id="editResourceNom" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+          </div>
+          
+          <div style="margin-bottom: 15px;">
+            <label>Description:</label>
+            <textarea id="editResourceDescription" rows="3" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; resize: vertical;"></textarea>
+          </div>
+          
+          <div style="margin-bottom: 15px;">
+            <label>Localisation:</label>
+            <input type="text" id="editResourceLocalisation" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+          </div>
+
+          <div id="editSalleFields" style="display: none;">
+            <div style="margin-bottom: 15px;">
+              <label>Capacité:</label>
+              <input type="number" id="editResourceCapacite" min="1" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+          </div>
+
+          <div id="editEquipementFields" style="display: none;">
+            <div style="margin-bottom: 15px;">
+              <label>État:</label>
+              <select id="editResourceEtat" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <option value="fonctionnel">Fonctionnel</option>
+                <option value="en_panne">En panne</option>
+                <option value="maintenance">En maintenance</option>
+              </select>
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button type="button" onclick="closeEditResourceModal()" style="padding: 8px 15px; background-color: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">Annuler</button>
+            <button type="submit" style="padding: 8px 15px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let allResources = [];
+
+    function goBack() {
+      window.location.href = 'admin-dashboard.html';
+    }
+
+    // Load resources on page load
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadResources();
+      setupResourceSearch();
+    });
+
+    function setupResourceSearch() {
+      const searchInput = document.getElementById('searchResourceInput');
+      searchInput.addEventListener('input', filterResources);
+    }
+
+    function changerFormulaire() {
+      const type = document.getElementById("type").value;
+      const salleFields = document.getElementById("salleFields");
+      const equipementFields = document.getElementById("equipementFields");
+      
+      if (type === "salle") {
+        salleFields.style.display = "block";
+        equipementFields.style.display = "none";
+        // Make capacite required for salle
+        document.getElementById("capacite").required = true;
+        document.getElementById("etat").required = false;
+      } else if (type === "equipement") {
+        salleFields.style.display = "none";
+        equipementFields.style.display = "block";
+        // Make etat required for equipement
+        document.getElementById("capacite").required = false;
+        document.getElementById("etat").required = true;
+      } else {
+        salleFields.style.display = "none";
+        equipementFields.style.display = "none";
+        document.getElementById("capacite").required = false;
+        document.getElementById("etat").required = false;
+      }
+    }
+
+    async function handleAddResource(event) {
+      event.preventDefault();
+      
+      const formData = new FormData(event.target);
+      const type = document.getElementById('type').value;
+        const resourceData = {
+        nom: document.getElementById('nom').value,
+        type: type === 'salle' ? 'Salle' : type === 'equipement' ? 'Equipement' : type,
+        description: document.getElementById('description').value,
+        localisation: document.getElementById('localisation').value
+      };
+
+      // Add type-specific fields
+      if (type === 'salle') {
+        resourceData.capacite = parseInt(document.getElementById('capacite').value);
+        const equipementsValue = document.getElementById('equipements').value;
+        if (equipementsValue) {
+          resourceData.equipements = equipementsValue.split(',').map(eq => eq.trim()).filter(Boolean);
+        }
+      } else if (type === 'equipement') {
+        resourceData.etat = document.getElementById('etat').value;
+        resourceData.marque = document.getElementById('marque').value;
+        resourceData.modele = document.getElementById('modele').value;
+      }try {
+        showError('', false);
+        showSuccess('', false);
+
+        const response = await api.resources.create(resourceData);
+        console.log('Resource created:', response);
+        
+        showSuccess('Ressource créée avec succès!');
+        
+        // Reset form
+        document.getElementById('resourceForm').reset();
+        changerFormulaire(); // Reset form visibility
+        
+        // Reload resources list
+        await loadResources();
+
+      } catch (error) {
+        console.error('Resource creation error:', error);
+        showError(error.message || 'Erreur lors de la création de la ressource');
+      }
+    }
+
+    async function loadResources() {
+      const loading = document.getElementById('loading-resources');
+      const errorMessage = document.getElementById('error-resources');
+      const resourcesContainer = document.getElementById('resources-container');
+      const tbody = document.getElementById('resources-tbody');
+
+      try {
+        loading.style.display = 'block';        errorMessage.style.display = 'none';
+        resourcesContainer.style.display = 'none';
+
+        const response = await api.resources.getAll();
+        allResources = response.data || response.resources || response || [];
+
+        loading.style.display = 'none';
+
+        if (allResources.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">Aucune ressource trouvée</td></tr>';
+        } else {
+          displayResources(allResources);
+        }
+
+        resourcesContainer.style.display = 'block';
+
+      } catch (error) {
+        console.error('Error loading resources:', error);
+        loading.style.display = 'none';
+        errorMessage.textContent = 'Erreur lors du chargement des ressources: ' + error.message;
+        errorMessage.style.display = 'block';
+      }
+    }
+
+    function displayResources(resources) {
+      const tbody = document.getElementById('resources-tbody');
+      tbody.innerHTML = '';
+
+      resources.forEach(resource => {
+        const row = createResourceRow(resource);
+        tbody.appendChild(row);
+      });
+    }
+
+    function createResourceRow(resource) {
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid #ddd';
+      
+      let details = '';
+      if (resource.type === 'salle') {
+        details = `Capacité: ${resource.capacite || 'N/A'}`;
+        if (resource.equipements) {
+          details += `<br>Équipements: ${resource.equipements}`;
+        }
+      } else if (resource.type === 'equipement') {
+        details = `État: ${resource.etat || 'N/A'}`;
+        if (resource.marque) details += `<br>Marque: ${resource.marque}`;
+        if (resource.modele) details += `<br>Modèle: ${resource.modele}`;
+      }
+
+      const statusText = resource.type === 'equipement' ? resource.etat : 'Disponible';
+      const statusClass = getResourceStatusClass(resource);
+
+      tr.innerHTML = `
+        <td style="padding: 12px; border: 1px solid #ddd;">${resource.nom}</td>
+        <td style="padding: 12px; border: 1px solid #ddd;"><span class="type-badge type-${resource.type}">${resource.type.charAt(0).toUpperCase() + resource.type.slice(1)}</span></td>
+        <td style="padding: 12px; border: 1px solid #ddd;">${resource.localisation || 'N/A'}</td>
+        <td style="padding: 12px; border: 1px solid #ddd;">${details}</td>
+        <td style="padding: 12px; border: 1px solid #ddd;"><span class="status-badge status-${statusClass}">${statusText}</span></td>
+        <td style="padding: 12px; border: 1px solid #ddd;">
+          <button onclick="editResource('${resource._id}')" style="padding: 5px 10px; margin-right: 5px; background-color: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Modifier</button>
+          <button onclick="deleteResource('${resource._id}', '${resource.nom}')" style="padding: 5px 10px; background-color: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Supprimer</button>
+        </td>
+      `;
+      
+      return tr;
+    }
+
+    function getResourceStatusClass(resource) {
+      if (resource.type === 'equipement') {
+        return resource.etat || 'fonctionnel';
+      }
+      return 'disponible';
+    }
+
+    function filterResources() {
+      const searchTerm = document.getElementById('searchResourceInput').value.toLowerCase();
+      
+      if (!searchTerm) {
+        displayResources(allResources);
+        return;
+      }
+
+      const filteredResources = allResources.filter(resource => 
+        resource.nom.toLowerCase().includes(searchTerm) ||
+        resource.type.toLowerCase().includes(searchTerm) ||
+        (resource.localisation && resource.localisation.toLowerCase().includes(searchTerm))
+      );
+
+      displayResources(filteredResources);
+    }
+
+    function editResource(resourceId) {
+      const resource = allResources.find(r => r._id === resourceId);
+      if (!resource) return;
+
+      document.getElementById('editResourceId').value = resource._id;
+      document.getElementById('editResourceNom').value = resource.nom;
+      document.getElementById('editResourceDescription').value = resource.description || '';
+      document.getElementById('editResourceLocalisation').value = resource.localisation || '';
+
+      // Show/hide fields based on type
+      const editSalleFields = document.getElementById('editSalleFields');
+      const editEquipementFields = document.getElementById('editEquipementFields');
+      
+      if (resource.type === 'salle') {
+        editSalleFields.style.display = 'block';
+        editEquipementFields.style.display = 'none';
+        document.getElementById('editResourceCapacite').value = resource.capacite || '';
+      } else if (resource.type === 'equipement') {
+        editSalleFields.style.display = 'none';
+        editEquipementFields.style.display = 'block';
+        document.getElementById('editResourceEtat').value = resource.etat || 'fonctionnel';
+      }
+
+      document.getElementById('editResourceModal').style.display = 'block';
+    }
+
+    function closeEditResourceModal() {
+      document.getElementById('editResourceModal').style.display = 'none';
+    }
+
+    async function handleResourceUpdate(event) {
+      event.preventDefault();
+
+      const resourceId = document.getElementById('editResourceId').value;
+      const resource = allResources.find(r => r._id === resourceId);
+      
+      const resourceData = {
+        nom: document.getElementById('editResourceNom').value,
+        description: document.getElementById('editResourceDescription').value,
+        localisation: document.getElementById('editResourceLocalisation').value
+      };
+
+      // Add type-specific fields
+      if (resource.type === 'salle') {
+        resourceData.capacite = parseInt(document.getElementById('editResourceCapacite').value) || 0;
+      } else if (resource.type === 'equipement') {
+        resourceData.etat = document.getElementById('editResourceEtat').value;
+      }      try {
+        await api.resources.update(resourceId, resourceData);
+        alert('Ressource mise à jour avec succès');
+        closeEditResourceModal();
+        await loadResources(); // Reload the list
+      } catch (error) {
+        console.error('Error updating resource:', error);
+        alert('Erreur lors de la mise à jour: ' + error.message);
+      }
+    }
+
+    async function deleteResource(resourceId, resourceName) {
+      if (!confirm(`Êtes-vous sûr de vouloir supprimer la ressource "${resourceName}" ?`)) {
+        return;
+      }
+
+      try {        await api.resources.delete(resourceId);
+        alert('Ressource supprimée avec succès');
+        await loadResources(); // Reload the list
+      } catch (error) {
+        console.error('Error deleting resource:', error);
+        alert('Erreur lors de la suppression: ' + error.message);
+      }
+    }
+
+    function showError(message, show = true) {
+      const errorDiv = document.getElementById('error-message');
+      if (show && message) {
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+      } else {
+        errorDiv.style.display = 'none';
+      }
+    }
+
+    function showSuccess(message, show = true) {
+      const successDiv = document.getElementById('success-message');
+      if (show && message) {
+        successDiv.textContent = message;
+        successDiv.style.display = 'block';
+      } else {
+        successDiv.style.display = 'none';
+      }
+    }
+
+    // Add styling for badges
+    const style = document.createElement('style');
+    style.textContent = `
+      .type-badge, .status-badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.9em;
+        font-weight: bold;
+      }
+      .type-salle { background: #d4edda; color: #155724; }
+      .type-equipement { background: #d1ecf1; color: #0c5460; }
+      .status-disponible { background: #d4edda; color: #155724; }
+      .status-fonctionnel { background: #d4edda; color: #155724; }
+      .status-en_panne { background: #f8d7da; color: #721c24; }
+      .status-maintenance { background: #fff3cd; color: #856404; }
+    `;
+    document.head.appendChild(style);
+  </script>
+
+</body>
+</html>

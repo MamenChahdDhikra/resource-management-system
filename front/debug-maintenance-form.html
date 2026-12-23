@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Maintenance Form</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .debug-output { background: #f8f9fa; border: 1px solid #dee2e6; padding: 15px; margin: 20px 0; border-radius: 4px; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+    <h1>Debug Maintenance Form</h1>
+    
+    <form id="debugMaintenanceForm">
+        <div class="form-group">
+            <label for="ressourceId">Ressource ID:</label>
+            <select id="ressourceId" name="ressourceId" required>
+                <option value="">Sélectionner une ressource...</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description:</label>
+            <textarea id="description" name="description" rows="3" required 
+                      placeholder="Description détaillée de la maintenance..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="dateDebut">Date de début:</label>
+            <input type="datetime-local" id="dateDebut" name="dateDebut" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="dateFinPrevue">Date de fin prévue:</label>
+            <input type="datetime-local" id="dateFinPrevue" name="dateFinPrevue" required>
+        </div>
+
+        <div class="form-group">
+            <label for="priorite">Priorité:</label>
+            <select id="priorite" name="priorite" required>
+                <option value="faible">Faible</option>
+                <option value="moyenne">Moyenne</option>
+                <option value="haute">Haute</option>
+                <option value="urgente">Urgente</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="statut">Statut:</label>
+            <select id="statut" name="statut" required>
+                <option value="programmee">Programmée</option>
+                <option value="en_cours">En cours</option>
+                <option value="terminee">Terminée</option>
+                <option value="annulee">Annulée</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="notes">Notes additionnelles:</label>
+            <textarea id="notes" name="notes" rows="2" 
+                      placeholder="Notes ou instructions spéciales..."></textarea>
+        </div>
+
+        <button type="submit">Créer Maintenance (Debug)</button>
+    </form>
+
+    <div class="debug-output">
+        <h3>Debug Output:</h3>
+        <div id="debugOutput"></div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        let resources = [];
+
+        // Load resources for the dropdown
+        async function loadResources() {
+            try {
+                console.log("Loading resources...");
+                const response = await api.resources.getAll();
+                console.log("Resources response:", response);
+                
+                if (response.success) {
+                    resources = response.data;
+                    const select = document.getElementById('ressourceId');
+                    select.innerHTML = '<option value="">Sélectionner une ressource...</option>';
+                    
+                    resources.forEach(resource => {
+                        const option = document.createElement('option');
+                        option.value = resource._id;
+                        option.textContent = `${resource.nom} (${resource.type})`;
+                        select.appendChild(option);
+                    });
+                    
+                    console.log("Resources loaded:", resources.length);
+                } else {
+                    console.error("Failed to load resources:", response.error);
+                }
+            } catch (error) {
+                console.error("Error loading resources:", error);
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('debugMaintenanceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const debugOutput = document.getElementById('debugOutput');
+            debugOutput.innerHTML = '<div>Processing...</div>';
+            
+            try {
+                const formData = new FormData(e.target);
+                const maintenanceData = {
+                    ressourceId: formData.get("ressourceId"),
+                    description: formData.get("description"),
+                    dateDebut: formData.get("dateDebut"),
+                    dateFinPrevue: formData.get("dateFinPrevue"),
+                    priorite: formData.get("priorite"),
+                    statut: formData.get("statut"),
+                    notes: formData.get("notes"),
+                };
+
+                console.log("Form data collected:", maintenanceData);
+                
+                // Debug output
+                let debugInfo = '<h4>Form Data:</h4>';
+                debugInfo += `<pre>${JSON.stringify(maintenanceData, null, 2)}</pre>`;
+                
+                // Date validation
+                const now = new Date();
+                const dateDebut = new Date(maintenanceData.dateDebut);
+                const dateFinPrevue = new Date(maintenanceData.dateFinPrevue);
+                
+                debugInfo += '<h4>Date Analysis:</h4>';
+                debugInfo += `<div>Current time: ${now.toISOString()}</div>`;
+                debugInfo += `<div>Start date: ${dateDebut.toISOString()}</div>`;
+                debugInfo += `<div>End date: ${dateFinPrevue.toISOString()}</div>`;
+                debugInfo += `<div>Start > Now: ${dateDebut > now}</div>`;
+                debugInfo += `<div>End > Start: ${dateFinPrevue > dateDebut}</div>`;
+                
+                debugOutput.innerHTML = debugInfo;
+                
+                // Try to create maintenance
+                console.log("Attempting to create maintenance...");
+                const response = await api.maintenance.create(maintenanceData);
+                console.log("Create response:", response);
+                
+                if (response.success) {
+                    debugOutput.innerHTML += '<div class="success"><h4>✓ Success!</h4></div>';
+                    debugOutput.innerHTML += `<pre>${JSON.stringify(response, null, 2)}</pre>`;
+                } else {
+                    debugOutput.innerHTML += '<div class="error"><h4>✗ API Error:</h4></div>';
+                    debugOutput.innerHTML += `<div class="error">${response.error || 'Unknown error'}</div>`;
+                }
+                
+            } catch (error) {
+                console.error("Form submission error:", error);
+                debugOutput.innerHTML += '<div class="error"><h4>✗ Exception:</h4></div>';
+                debugOutput.innerHTML += `<div class="error">${error.message}</div>`;
+                
+                // Try to parse error response
+                if (error.message.includes('Données de validation')) {
+                    debugOutput.innerHTML += '<div class="error">This looks like a validation error from the backend.</div>';
+                }
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log("Page loaded, checking auth...");
+            
+            // Check if user is authenticated
+            if (!api.isAuthenticated()) {
+                document.getElementById('debugOutput').innerHTML = 
+                    '<div class="error">Not authenticated. Please log in first.</div>';
+                return;
+            }
+            
+            // Check if user is admin
+            const userRole = api.getUserRole();
+            if (userRole !== 'admin') {
+                document.getElementById('debugOutput').innerHTML = 
+                    `<div class="error">Access denied. User role: ${userRole} (need: admin)</div>`;
+                return;
+            }
+            
+            // Load resources
+            loadResources();
+            
+            // Set default values for testing
+            setTimeout(() => {
+                document.getElementById('description').value = 'Test maintenance description for debugging purposes';
+                document.getElementById('priorite').value = 'moyenne';
+                document.getElementById('statut').value = 'programmee';
+                
+                // Set future dates
+                const now = new Date();
+                const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+                const dayAfterTomorrow = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+                
+                // Format for datetime-local input
+                const formatDateTime = (date) => {
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const hours = String(date.getHours()).padStart(2, '0');
+                    const minutes = String(date.getMinutes()).padStart(2, '0');
+                    return `${year}-${month}-${day}T${hours}:${minutes}`;
+                };
+                
+                document.getElementById('dateDebut').value = formatDateTime(tomorrow);
+                document.getElementById('dateFinPrevue').value = formatDateTime(dayAfterTomorrow);
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

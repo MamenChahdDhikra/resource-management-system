@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des Utilisateurs</title>
+  <link rel="stylesheet" href="utilisateurs.css">
+</head>
+<body>
+  <script src="api.js"></script>
+  <script>
+    // Check if user is authenticated and is admin
+    if (!api.isAuthenticated()) {
+      window.location.replace('login.html');
+    } else if (api.getUserRole() !== 'admin') {
+      alert('Accès refusé: Administration requise');
+      window.location.replace('autres.html');
+    }
+  </script>
+
+  <header>
+    <h1>Gestion des Utilisateurs</h1>
+    <button onclick="goBack()" style="position: absolute; right: 20px; top: 20px; background-color: #ff6a00; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Retour</button>
+  </header>
+   <section class="actions">
+    <button onclick="window.location.href='register.html?admin=true'" style="background-color: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">Créer un nouvel utilisateur</button>
+  </section>
+
+  <section class="liste-utilisateurs">
+    <h2>Liste des Utilisateurs</h2>
+    <div id="loading" style="text-align: center; padding: 20px;">Chargement des utilisateurs...</div>
+    <div id="error-message" style="display: none; color: red; margin-bottom: 10px; padding: 10px; background: #ffe6e6; border-radius: 5px;"></div>
+    
+    <div id="users-container" style="display: none;">
+      <div style="margin-bottom: 15px;">
+        <input type="text" id="searchInput" placeholder="Rechercher par nom, email ou rôle..." style="padding: 8px; width: 300px; border: 1px solid #ddd; border-radius: 4px;">
+        <button onclick="loadUsers()" style="padding: 8px 15px; margin-left: 10px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Actualiser</button>
+      </div>
+      
+      <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+          <tr style="background-color: #f8f9fa;">
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Nom Complet</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Email</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Rôle</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Téléphone</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Date d'inscription</th>
+            <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody">
+          <!-- Users will be loaded dynamically -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- User Edit Modal -->
+    <div id="editModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+      <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 20px; border-radius: 8px; width: 400px; max-height: 80vh; overflow-y: auto;">
+        <h3>Modifier l'utilisateur</h3>
+        <form id="editForm" onsubmit="handleUserUpdate(event)">
+          <input type="hidden" id="editUserId">
+          
+          <div style="margin-bottom: 15px;">
+            <label>Nom:</label>
+            <input type="text" id="editNom" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+          </div>
+          
+          <div style="margin-bottom: 15px;">
+            <label>Prénom:</label>
+            <input type="text" id="editPrenom" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+          </div>
+          
+          <div style="margin-bottom: 15px;">
+            <label>Email:</label>
+            <input type="email" id="editEmail" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+          </div>
+          
+          <div style="margin-bottom: 15px;">
+            <label>Téléphone:</label>
+            <input type="text" id="editTelephone" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+          </div>
+          
+          <div style="margin-bottom: 15px;">
+            <label>Rôle:</label>
+            <select id="editRole" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="etudiant">Étudiant</option>
+              <option value="enseignant">Enseignant</option>
+              <option value="admin">Administrateur</option>
+            </select>
+          </div>
+          
+          <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button type="button" onclick="closeEditModal()" style="padding: 8px 15px; background-color: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">Annuler</button>
+            <button type="submit" style="padding: 8px 15px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let allUsers = [];
+
+    function goBack() {
+      window.location.href = 'admin-dashboard.html';
+    }
+
+    // Load users on page load
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadUsers();
+      setupSearch();
+    });
+
+    function setupSearch() {
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', filterUsers);
+    }
+
+    async function loadUsers() {
+      const loading = document.getElementById('loading');
+      const errorMessage = document.getElementById('error-message');
+      const usersContainer = document.getElementById('users-container');
+      const tbody = document.getElementById('users-tbody');
+
+      try {
+        loading.style.display = 'block';
+        errorMessage.style.display = 'none';
+        usersContainer.style.display = 'none';        const response = await api.admin.getUsers();
+        allUsers = response.data || response.users || response || [];
+
+        loading.style.display = 'none';
+
+        if (allUsers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">Aucun utilisateur trouvé</td></tr>';
+        } else {
+          displayUsers(allUsers);
+        }
+
+        usersContainer.style.display = 'block';
+
+      } catch (error) {
+        console.error('Error loading users:', error);
+        loading.style.display = 'none';
+        errorMessage.textContent = 'Erreur lors du chargement des utilisateurs: ' + error.message;
+        errorMessage.style.display = 'block';
+      }
+    }
+
+    function displayUsers(users) {
+      const tbody = document.getElementById('users-tbody');
+      tbody.innerHTML = '';
+
+      users.forEach(user => {
+        const row = createUserRow(user);
+        tbody.appendChild(row);
+      });
+    }
+
+    function createUserRow(user) {
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid #ddd';
+      
+      const createdAt = new Date(user.createdAt || user.dateInscription).toLocaleDateString('fr-FR');
+      const roleText = getRoleText(user.role);
+
+      tr.innerHTML = `
+        <td style="padding: 12px; border: 1px solid #ddd;">${user.prenom} ${user.nom}</td>
+        <td style="padding: 12px; border: 1px solid #ddd;">${user.email}</td>
+        <td style="padding: 12px; border: 1px solid #ddd;"><span class="role-badge role-${user.role}">${roleText}</span></td>
+        <td style="padding: 12px; border: 1px solid #ddd;">${user.telephone || 'N/A'}</td>
+        <td style="padding: 12px; border: 1px solid #ddd;">${createdAt}</td>
+        <td style="padding: 12px; border: 1px solid #ddd;">
+          <button onclick="editUser('${user._id}')" style="padding: 5px 10px; margin-right: 5px; background-color: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Modifier</button>
+          <button onclick="deleteUser('${user._id}', '${user.email}')" style="padding: 5px 10px; background-color: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Supprimer</button>
+        </td>
+      `;
+      
+      return tr;
+    }
+
+    function getRoleText(role) {
+      const roleMap = {
+        'etudiant': 'Étudiant',
+        'enseignant': 'Enseignant',
+        'admin': 'Administrateur'
+      };
+      return roleMap[role] || role;
+    }
+
+    function filterUsers() {
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      
+      if (!searchTerm) {
+        displayUsers(allUsers);
+        return;
+      }
+
+      const filteredUsers = allUsers.filter(user => 
+        user.nom.toLowerCase().includes(searchTerm) ||
+        user.prenom.toLowerCase().includes(searchTerm) ||
+        user.email.toLowerCase().includes(searchTerm) ||
+        user.role.toLowerCase().includes(searchTerm)
+      );
+
+      displayUsers(filteredUsers);
+    }
+
+    function editUser(userId) {
+      const user = allUsers.find(u => u._id === userId);
+      if (!user) return;
+
+      document.getElementById('editUserId').value = user._id;
+      document.getElementById('editNom').value = user.nom;
+      document.getElementById('editPrenom').value = user.prenom;
+      document.getElementById('editEmail').value = user.email;
+      document.getElementById('editTelephone').value = user.telephone || '';
+      document.getElementById('editRole').value = user.role;
+
+      document.getElementById('editModal').style.display = 'block';
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+    }
+
+    async function handleUserUpdate(event) {
+      event.preventDefault();
+
+      const userId = document.getElementById('editUserId').value;
+      const userData = {
+        nom: document.getElementById('editNom').value,
+        prenom: document.getElementById('editPrenom').value,
+        email: document.getElementById('editEmail').value,
+        telephone: document.getElementById('editTelephone').value,
+        role: document.getElementById('editRole').value
+      };
+
+      try {        await api.admin.updateUser(userId, userData);
+        alert('Utilisateur mis à jour avec succès');
+        closeEditModal();
+        await loadUsers(); // Reload the list
+      } catch (error) {
+        console.error('Error updating user:', error);
+        alert('Erreur lors de la mise à jour: ' + error.message);
+      }
+    }
+
+    async function deleteUser(userId, userEmail) {
+      if (!confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur ${userEmail} ?`)) {
+        return;
+      }
+
+      try {        await api.admin.deleteUser(userId);
+        alert('Utilisateur supprimé avec succès');
+        await loadUsers(); // Reload the list
+      } catch (error) {
+        console.error('Error deleting user:', error);
+        alert('Erreur lors de la suppression: ' + error.message);
+      }
+    }
+
+    // Add some basic styling for role badges
+    const style = document.createElement('style');
+    style.textContent = `
+      .role-badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.9em;
+        font-weight: bold;
+      }
+      .role-etudiant { background: #d4edda; color: #155724; }
+      .role-enseignant { background: #d1ecf1; color: #0c5460; }
+      .role-admin { background: #f8d7da; color: #721c24; }
+    `;
+    document.head.appendChild(style);
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Admin Login & Maintenance Access</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .step {
+            margin: 20px 0;
+            padding: 15px;
+            border-left: 4px solid #007bff;
+            background: #f8f9fa;
+        }
+        .credentials {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .button:hover {
+            background: #0056b3;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .info {
+            color: #17a2b8;
+            font-weight: bold;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Test Admin Access to Maintenance</h1>
+        <p>This page helps you test the maintenance page access fix.</p>
+
+        <div class="step">
+            <h3>Step 1: Admin Credentials</h3>
+            <div class="credentials">
+                <strong>Email:</strong> admin@example.com<br>
+                <strong>Password:</strong> admin123<br>
+                <strong>Role:</strong> admin
+            </div>
+        </div>
+
+        <div class="step">
+            <h3>Step 2: Test Login</h3>
+            <button class="button" onclick="testAdminLogin()">Test Admin Login</button>
+            <div id="loginResult"></div>
+        </div>
+
+        <div class="step">
+            <h3>Step 3: Access Maintenance Page</h3>
+            <button class="button" onclick="openMaintenancePage()">Open Maintenance Page</button>
+            <button class="button" onclick="openAdminDashboard()">Open Admin Dashboard</button>
+        </div>
+
+        <div class="step">
+            <h3>Step 4: Manual Login</h3>
+            <p>If you prefer to login manually:</p>
+            <button class="button" onclick="openLoginPage()">Open Login Page</button>
+            <p><small>Use the admin credentials above, then navigate to maintenance.</small></p>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        async function testAdminLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.innerHTML = '<div class="info">Testing admin login...</div>';
+
+            try {
+                const response = await api.login('admin@example.com', 'admin123');
+                
+                resultDiv.innerHTML = `
+                    <div class="success">✅ Admin login successful!</div>
+                    <div>User: ${response.user.nom} ${response.user.prenom}</div>
+                    <div>Role: ${response.user.role}</div>
+                    <div>Token: ${response.token ? 'Received' : 'Missing'}</div>
+                `;
+
+                // Check if user is authenticated and role
+                setTimeout(() => {
+                    const isAuth = api.isAuthenticated();
+                    const userRole = api.getUserRole();
+                    
+                    resultDiv.innerHTML += `
+                        <div class="info">API Check Results:</div>
+                        <div>api.isAuthenticated(): ${isAuth}</div>
+                        <div>api.getUserRole(): ${userRole}</div>
+                        <div class="success">Ready for maintenance page access!</div>
+                    `;
+                }, 500);
+
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Login failed: ${error.message}</div>`;
+            }
+        }
+
+        function openMaintenancePage() {
+            if (!api.isAuthenticated()) {
+                alert('Please login first!');
+                return;
+            }
+
+            if (api.getUserRole() !== 'admin') {
+                alert('You need admin role to access maintenance page!');
+                return;
+            }
+
+            window.open('maintenance.html', '_blank');
+        }
+
+        function openAdminDashboard() {
+            if (!api.isAuthenticated()) {
+                alert('Please login first!');
+                return;
+            }
+
+            window.open('admin-dashboard.html', '_blank');
+        }
+
+        function openLoginPage() {
+            window.open('login.html', '_blank');
+        }
+
+        // Check current authentication status on page load
+        window.onload = function() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            
+            if (api.isAuthenticated()) {
+                const userRole = api.getUserRole();
+                resultDiv.innerHTML = `
+                    <div class="success">✅ Already logged in!</div>
+                    <div>Role: ${userRole}</div>
+                    <div>${userRole === 'admin' ? '🎉 You can access the maintenance page!' : '⚠️ You need admin role for maintenance.'}</div>
+                `;
+            } else {
+                resultDiv.innerHTML = '<div class="info">ℹ️ Not currently logged in. Use the test login button above.</div>';
+            }
+        };
+    </script>
+</body>
+</html>

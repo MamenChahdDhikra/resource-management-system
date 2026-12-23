@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login and Test Maintenance</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .section { background: #f4f4f4; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Login and Test Maintenance Access</h1>
+    
+    <div class="section">
+        <button onclick="runFullTest()">🚀 Run Full Test</button>
+        <button onclick="manualMaintenance()">🔧 Go to Maintenance (Manual)</button>
+        <div id="status"></div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        function log(message) {
+            console.log(message);
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML += '<div>' + new Date().toLocaleTimeString() + ': ' + message + '</div>';
+        }
+
+        async function runFullTest() {
+            try {
+                document.getElementById('status').innerHTML = '';
+                
+                log('🚀 Starting full maintenance access test...');
+                
+                // Step 1: Clear existing auth
+                log('1️⃣ Clearing existing authentication...');
+                localStorage.removeItem('token');
+                localStorage.removeItem('userRole');
+                localStorage.removeItem('userData');
+                
+                // Step 2: Login as admin
+                log('2️⃣ Logging in as admin...');
+                const loginResult = await api.login('admin@example.com', 'admin123');
+                log(`✅ Login successful: ${loginResult.user.prenom} ${loginResult.user.nom} (${loginResult.user.role})`);
+                
+                // Step 3: Verify auth state
+                log('3️⃣ Verifying authentication state...');
+                const isAuth = api.isAuthenticated();
+                const userRole = api.getUserRole();
+                log(`📊 Authenticated: ${isAuth}, Role: ${userRole}`);
+                
+                if (!isAuth) {
+                    log('❌ Authentication verification failed');
+                    return;
+                }
+                
+                if (userRole !== 'admin') {
+                    log(`❌ Role verification failed: ${userRole} !== admin`);
+                    return;
+                }
+                
+                log('✅ All verifications passed!');
+                
+                // Step 4: Navigate to maintenance page
+                log('4️⃣ Navigating to maintenance page in 2 seconds...');
+                setTimeout(() => {
+                    log('🌐 Redirecting to maintenance.html...');
+                    window.location.href = 'maintenance.html';
+                }, 2000);
+                
+            } catch (error) {
+                log(`❌ Test failed: ${error.message}`);
+                console.error(error);
+            }
+        }
+
+        function manualMaintenance() {
+            log('🔧 Manual navigation to maintenance page...');
+            window.location.href = 'maintenance.html';
+        }
+
+        // Show current auth status on load
+        window.addEventListener('load', () => {
+            const isAuth = api.isAuthenticated();
+            const userRole = api.getUserRole();
+            log(`📊 Initial state - Authenticated: ${isAuth}, Role: ${userRole}`);
+        });
+    </script>
+</body>
+</html>

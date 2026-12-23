@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des Ressources</title>
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-image: url('1.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      color: #333;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background-color: #01063d;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    main {
+      padding: 7rem;
+    }
+    .flex-cards {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px #01063d;
+      width: 300px;
+      transition: transform 0.2s;
+    }
+    .card:hover {
+      transform: scale(1.03);
+    }
+    .card h2 {
+      margin-top: 0;
+      color: #01063d;
+    }
+    button {
+      margin-top: 1rem;
+      padding: 0.6rem 1.2rem;
+      background-color: #ff6a00;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color:#409519;
+    }
+    footer {
+      background-color:  #01063d;
+      color: white;
+      text-align: center;
+      padding: 1rem;
+      margin-top: 3rem;
+    }
+  </style>
+</head>
+<body>
+  <script src="api.js"></script>  <script>
+    if (!api.isAuthenticated()) {
+      window.location.replace('login.html');
+    }
+    const userRole = api.getUserRole();
+    if (userRole === 'admin') {
+      window.location.replace('admin-dashboard.html');
+    }
+
+    function handleLogout() {
+      api.logout();
+      window.location.replace('login.html');
+    }
+  </script>
+
+  <header>
+    <h1>Bienvenue sur votre espace personnel</h1>
+    <button onclick="handleLogout()" style="position: absolute; right: 20px; top: 20px; background-color: #ff6a00;">Déconnexion</button>
+  </header>
+
+  <main>
+    <section id="accueil" class="section">
+      <div class="flex-cards">
+        <div class="card">
+          <h2>Réserver une ressource</h2>
+          <p>Consultez et réservez les ressources disponibles (salles, équipements...)</p>
+          <button onclick="location.href='reservier.html'">Réserver</button>
+        </div>
+
+        <div class="card">
+          <h2>Mes Réservations</h2>
+          <p>Voir l'historique de vos réservations, modifier ou annuler si besoin.</p>
+          <button onclick="location.href='mes_reservations.html'">Consulter</button>
+        </div>
+
+        <div class="card">
+          <h2>Paramètres du compte</h2>
+          <p>Modifier vos informations personnelles ou changer votre mot de passe.</p>
+          <button onclick="location.href='parametres.html'">Paramètres</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Université de Khenchela - Gestion des Ressources
+  </footer>
+
+</body>
+</html>

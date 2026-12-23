@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Authentication</title>
+</head>
+<body>
+    <h1>Debug Authentication Status</h1>
+    <div id="status">Checking...</div>
+    <button onclick="testAuth()">Test Authentication</button>
+    <button onclick="clearAuth()">Clear Authentication</button>
+    <button onclick="loginAsStudent()">Login as Student</button>
+    <div id="result"></div>
+
+    <script src="api.js"></script>
+    <script>
+        async function testAuth() {
+            const statusDiv = document.getElementById('status');
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                // Check if user is authenticated
+                const isAuth = api.isAuthenticated();
+                const token = localStorage.getItem('token');
+                const userData = localStorage.getItem('userData');
+                const userRole = localStorage.getItem('userRole');
+                
+                statusDiv.innerHTML = `
+                    <h3>Authentication Status:</h3>
+                    <p><strong>Is Authenticated:</strong> ${isAuth}</p>
+                    <p><strong>Token exists:</strong> ${token ? 'Yes' : 'No'}</p>
+                    <p><strong>Token length:</strong> ${token ? token.length : 0}</p>
+                    <p><strong>User Role:</strong> ${userRole}</p>
+                    <p><strong>User Data:</strong> ${userData}</p>
+                `;
+                
+                if (isAuth) {
+                    // Test the profile endpoint
+                    console.log('Testing profile endpoint...');
+                    const profile = await api.getUserProfile();
+                    console.log('Profile response:', profile);
+                    
+                    // Test the my reservations endpoint
+                    console.log('Testing my reservations endpoint...');
+                    const reservations = await api.reservations.getMy();
+                    console.log('Reservations response:', reservations);
+                    
+                    resultDiv.innerHTML = `
+                        <h3>✅ API Tests Successful!</h3>
+                        <p><strong>Profile:</strong> ${JSON.stringify(profile.user || profile, null, 2)}</p>
+                        <p><strong>Reservations:</strong> ${reservations.data ? reservations.data.length : 0} reservations found</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = '<h3>❌ Not authenticated</h3>';
+                }
+                
+            } catch (error) {
+                console.error('Auth test error:', error);
+                resultDiv.innerHTML = `
+                    <h3>❌ Error:</h3>
+                    <p style="color: red;">${error.message}</p>
+                    <p><strong>Full error:</strong> ${JSON.stringify(error, null, 2)}</p>
+                `;
+            }
+        }
+        
+        function clearAuth() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('userData');
+            localStorage.removeItem('userRole');
+            location.reload();
+        }
+        
+        async function loginAsStudent() {
+            try {
+                const response = await api.login('student@university.ma', 'student123');
+                console.log('Login response:', response);
+                location.reload();
+            } catch (error) {
+                console.error('Login error:', error);
+                alert('Login failed: ' + error.message);
+            }
+        }
+        
+        // Test on load
+        window.addEventListener('load', testAuth);
+    </script>
+</body>
+</html>

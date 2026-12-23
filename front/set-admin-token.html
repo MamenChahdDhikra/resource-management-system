@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set Admin Token</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .success { color: green; }
+        .error { color: red; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Set Admin Token for Maintenance Page</h1>
+    
+    <div id="status"></div>
+    
+    <button onclick="setAdminToken()">Set Admin Token</button>
+    <button onclick="checkCurrentAuth()">Check Current Auth</button>
+    <button onclick="goToMaintenance()">Go to Maintenance Page</button>
+    
+    <script>
+        function setAdminToken() {
+            // Admin login response from backend
+            const adminData = {
+                "success": true,
+                "message": "Connexion réussie",
+                "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzVmYzZiNmE4YjdjNmNiODI5ZWRkZSIsImlhdCI6MTc0ODM3ODUyMywiZXhwIjoxNzQ4OTgzMzIzfQ.X031lX9xyNhphhneghLICv8uAGuj-kAzzcKjaT9Z_qw",
+                "user": {
+                    "id": "6835fc6b6a8b7c6cb829edde",
+                    "nom": "Admin",
+                    "prenom": "Système",
+                    "email": "admin@univ.dz",
+                    "role": "admin"
+                }
+            };
+            
+            localStorage.setItem('token', adminData.token);
+            localStorage.setItem('user', JSON.stringify(adminData.user));
+            
+            document.getElementById('status').innerHTML = '<p class="success">Admin token set successfully!</p>';
+            checkCurrentAuth();
+        }
+        
+        function checkCurrentAuth() {
+            const token = localStorage.getItem('token');
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            
+            let html = '<h3>Current Authentication:</h3>';
+            html += `<p><strong>Token:</strong> ${token ? token.substring(0, 50) + '...' : 'None'}</p>`;
+            html += `<p><strong>User:</strong></p>`;
+            html += `<pre>${JSON.stringify(user, null, 2)}</pre>`;
+            html += `<p><strong>Role:</strong> ${user.role || 'undefined'}</p>`;
+            html += `<p><strong>Is Admin:</strong> ${user.role === 'admin' ? 'YES' : 'NO'}</p>`;
+            
+            document.getElementById('status').innerHTML += html;
+        }
+        
+        function goToMaintenance() {
+            window.location.href = 'maintenance.html';
+        }
+        
+        // Check current auth on load
+        document.addEventListener('DOMContentLoaded', checkCurrentAuth);
+    </script>
+</body>
+</html>

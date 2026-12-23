@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Maintenance Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Minimal Maintenance Test</h1>
+    
+    <div id="status"></div>
+    
+    <button onclick="testAuth()">Test Auth</button>
+    <button onclick="testAPI()">Test API</button>
+    <button onclick="simulateMaintenancePage()">Simulate Maintenance Page Load</button>
+    
+    <script src="api.js"></script>
+    <script>
+        let logs = [];
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}`;
+            logs.push({message: logEntry, type});
+            
+            const status = document.getElementById('status');
+            const className = type === 'error' ? 'status error' : 
+                            type === 'success' ? 'status success' : 'status info';
+            status.innerHTML += `<div class="${className}">${logEntry}</div>`;
+            console.log(logEntry);
+        }
+        
+        // Set admin token immediately on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            log('🚀 Page loaded, setting admin token...');
+            
+            const adminData = {
+                "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzVmYzZiNmE4YjdjNmNiODI5ZWRkZSIsImlhdCI6MTc0ODM3OTA1NywiZXhwIjoxNzQ4OTgzODU3fQ.Patc1F2kT6KlWQvaV00tISXTmIs25XGEK2LLQOYk_aA",
+                "user": {
+                    "id": "6835fc6b6a8b7c6cb829edde",
+                    "nom": "Admin",
+                    "prenom": "Système",
+                    "email": "admin@univ.dz",
+                    "role": "admin"
+                }
+            };
+            
+            localStorage.setItem('token', adminData.token);
+            localStorage.setItem('user', JSON.stringify(adminData.user));
+            
+            log('✅ Admin token set', 'success');
+            testAuth();
+        });
+        
+        function testAuth() {
+            log('🔍 Testing authentication...');
+            
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+            log(`Token exists: ${!!token}`);
+            log(`User: ${JSON.stringify(user)}`);
+            log(`User role: ${user.role}`);
+
+            if (!token) {
+                log("❌ No token found - WOULD REDIRECT", 'error');
+                return false;
+            }
+
+            if (user.role !== "admin") {
+                log(`❌ User is not admin (role: ${user.role}) - WOULD REDIRECT`, 'error');
+                return false;
+            }
+
+            log("✅ Auth check passed!", 'success');
+            return true;
+        }
+        
+        async function testAPI() {
+            log('🌐 Testing API calls...');
+            
+            try {
+                log('Testing maintenance.getAll()...');
+                const maintenances = await api.maintenance.getAll();
+                log(`getAll() result: ${JSON.stringify(maintenances)}`, 
+                    maintenances.success ? 'success' : 'error');
+                
+                log('Testing maintenance.getStats()...');
+                const stats = await api.maintenance.getStats();
+                log(`getStats() result: ${JSON.stringify(stats)}`, 
+                    stats.success ? 'success' : 'error');
+                
+                log('Testing resources.getAll()...');
+                const resources = await api.resources.getAll();
+                log(`resources.getAll() result: ${JSON.stringify(resources)}`, 
+                    resources.success ? 'success' : 'error');
+                    
+                log('✅ All API tests completed', 'success');
+                
+            } catch (error) {
+                log(`❌ API Error: ${error.message}`, 'error');
+            }
+        }
+        
+        async function simulateMaintenancePage() {
+            log('🔧 Simulating maintenance page sequence...');
+            
+            // Step 1: Auth check (like maintenance.js does)
+            if (!testAuth()) {
+                log('❌ Auth failed - stopping simulation', 'error');
+                return;
+            }
+            
+            // Step 2: Simulate the API calls that maintenance.js makes
+            try {
+                log('Loading maintenances...');
+                const maintenancesResponse = await api.maintenance.getAll();
+                
+                log('Loading resources...');
+                const resourcesResponse = await api.resources.getAll();
+                
+                log('Loading stats...');
+                const statsResponse = await api.maintenance.getStats();
+                
+                if (maintenancesResponse.success && resourcesResponse.success && statsResponse.success) {
+                    log('✅ All maintenance page data loaded successfully!', 'success');
+                    log('🎉 Maintenance page should work without redirecting!', 'success');
+                } else {
+                    log('❌ Some API calls failed', 'error');
+                }
+                
+            } catch (error) {
+                log(`❌ Error during simulation: ${error.message}`, 'error');
+            }
+        }
+        
+        // Global error handler
+        window.onerror = function(message, source, lineno, colno, error) {
+            log(`❌ JavaScript Error: ${message} at ${source}:${lineno}`, 'error');
+            return false;
+        };
+        
+        window.addEventListener('unhandledrejection', function(event) {
+            log(`❌ Unhandled Promise Rejection: ${event.reason}`, 'error');
+        });
+    </script>
+</body>
+</html>

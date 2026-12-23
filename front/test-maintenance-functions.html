@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Maintenance Functions</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        button { margin: 5px; padding: 10px 15px; }
+    </style>
+</head>
+<body>
+    <h1>Test Maintenance Page Functions</h1>
+    
+    <div id="results"></div>
+    
+    <button onclick="testAllFunctions()">Test All Functions</button>
+    <button onclick="setAdminTokenAndTest()">Set Admin Token & Test</button>
+    <button onclick="openMaintenancePage()">Open Maintenance Page</button>
+    
+    <script src="api.js"></script>
+    <script src="maintenance.js"></script>
+    <script>
+        function log(message, type = 'info') {
+            const results = document.getElementById('results');
+            const className = type === 'error' ? 'test-result error' : 'test-result success';
+            results.innerHTML += `<div class="${className}">${message}</div>`;
+            console.log(message);
+        }
+        
+        function setAdminTokenAndTest() {
+            // Set fresh admin token
+            const adminData = {
+                "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzVmYzZiNmE4YjdjNmNiODI5ZWRkZSIsImlhdCI6MTc0ODM3OTA1NywiZXhwIjoxNzQ4OTgzODU3fQ.Patc1F2kT6KlWQvaV00tISXTmIs25XGEK2LLQOYk_aA",
+                "user": {
+                    "id": "6835fc6b6a8b7c6cb829edde",
+                    "nom": "Admin",
+                    "prenom": "Système",
+                    "email": "admin@univ.dz",
+                    "role": "admin"
+                }
+            };
+            
+            localStorage.setItem('token', adminData.token);
+            localStorage.setItem('user', JSON.stringify(adminData.user));
+            
+            log('✅ Admin token set successfully', 'success');
+            testAllFunctions();
+        }
+        
+        function testAllFunctions() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<h3>Testing Functions...</h3>';
+            
+            // List of functions that should exist
+            const requiredFunctions = [
+                'goBack',
+                'logout',
+                'refreshMaintenanceList',
+                'showAddMaintenanceForm',
+                'closeMaintenanceModal',
+                'closeConfirmDeleteModal',
+                'confirmDeleteMaintenance',
+                'editMaintenance',
+                'showDeleteConfirmation',
+                'deleteMaintenance',
+                'handleMaintenanceSubmit',
+                'renderMaintenanceTable',
+                'populateResourceDropdown'
+            ];
+            
+            requiredFunctions.forEach(funcName => {
+                if (typeof window[funcName] === 'function') {
+                    log(`✅ Function ${funcName} exists`, 'success');
+                } else {
+                    log(`❌ Function ${funcName} is missing`, 'error');
+                }
+            });
+            
+            // Test auth check
+            if (typeof checkAuth === 'function') {
+                const authResult = checkAuth();
+                log(`✅ checkAuth() returned: ${authResult}`, authResult ? 'success' : 'error');
+            } else {
+                log('❌ checkAuth function is missing', 'error');
+            }
+        }
+        
+        function openMaintenancePage() {
+            // Set token first
+            setAdminTokenAndTest();
+            
+            // Wait then open
+            setTimeout(() => {
+                window.open('maintenance.html', '_blank');
+            }, 1000);
+        }
+        
+        // Test on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            log('🚀 Test page loaded');
+            setTimeout(testAllFunctions, 500);
+        });
+    </script>
+</body>
+</html>

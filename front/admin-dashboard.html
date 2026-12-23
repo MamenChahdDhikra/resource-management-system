@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tableau de Bord</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-image: url('1.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      color: #333;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: #01063d;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    main.container {
+      flex: 1;
+      padding: 30px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .cards {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .card {
+      background-color: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      width: 220px;
+      transition: transform 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    .card h2 {
+      font-size: 20px;
+      color: #01063d;
+    }
+
+    .card p {
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 15px;
+    }
+
+    .card a {
+      background-color: #ff6a00;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-weight: bold;
+      display: inline-block;
+    }
+
+    .card a:hover {
+      background-color: #409519;
+    }
+
+    footer {
+      text-align: center;
+      padding: 15px;
+      background-color: #01063d;
+      color: white;
+      font-size: 0.9em;
+      margin-top: auto;
+    }
+
+    .logout-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background-color: #ff6a00;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .logout-btn:hover {
+      background-color: #409519;
+    }
+  </style>
+</head>
+<body>
+  <script src="api.js"></script>  <script>
+    // Check if user is authenticated and is admin
+    if (!api.isAuthenticated()) {
+      window.location.replace('login.html');
+    } else if (api.getUserRole() !== 'admin') {
+      window.location.replace('autres.html');
+    }
+
+    function handleLogout() {
+      api.logout();
+      window.location.replace('login.html');
+    }
+  </script>
+
+  <header>
+    <h1>Tableau de Bord Administrateur</h1>
+    <p>Bienvenue, vous avez un accès complet à la gestion du système.</p>
+    <button onclick="handleLogout()" class="logout-btn">Déconnexion</button>
+  </header>
+
+  <main class="container">
+    <div class="cards">
+      <div class="card">
+        <h2>Gestion des Utilisateurs</h2>
+        <p>Gérer les comptes et rôles</p>
+        <a href="utilisateurs.html">Voir</a>
+      </div>
+      <div class="card">
+        <h2>Gestion des Maintenance</h2>
+        <p>Suivi et interventions</p>
+        <a href="maintenance.html">Voir</a>
+      </div>
+            <!-- الكارت الجديدة بعد التعديل -->
+<div class="card">
+  <h2>Gestion des Ressources</h2>
+  <p>Ajouter, modifier ou supprimer des ressources</p>
+  <a href="gestion-ressources.html">Voir</a>
+  </main>
+
+  <footer>
+    &copy; 2025 Université de Khenchela — Application de gestion des ressources
+  </footer>
+</body>
+</html>

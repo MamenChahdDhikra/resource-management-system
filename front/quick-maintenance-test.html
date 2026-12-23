@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Maintenance Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        button { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>Quick Maintenance Test</h1>
+    
+    <div class="section">
+        <h3>Step 1: Authentication</h3>
+        <button onclick="loginAsAdmin()">Login as Admin</button>
+        <div id="authStatus"></div>
+    </div>
+
+    <div class="section">
+        <h3>Step 2: Test Maintenance Creation</h3>
+        <button onclick="testMaintenanceCreation()">Test Maintenance Creation</button>
+        <div id="maintenanceStatus"></div>
+    </div>
+
+    <div class="section">
+        <h3>Step 3: Go to Maintenance Page</h3>
+        <button onclick="goToMaintenance()">Go to Maintenance Page</button>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        async function loginAsAdmin() {
+            const statusDiv = document.getElementById('authStatus');
+            statusDiv.innerHTML = '<div class="info">Logging in...</div>';
+            
+            try {
+                // Clear any existing data
+                localStorage.clear();
+                
+                // Login
+                const result = await api.login('admin@example.com', 'admin123');
+                console.log('Login result:', result);
+                
+                statusDiv.innerHTML = `
+                    <div class="success">✅ Login successful!</div>
+                    <div>Role: ${result.user.role}</div>
+                    <div>Email: ${result.user.email}</div>
+                `;
+                
+                // Verify storage
+                setTimeout(() => {
+                    const token = localStorage.getItem('token');
+                    const role = localStorage.getItem('userRole');
+                    statusDiv.innerHTML += `
+                        <div><strong>Stored Token:</strong> ${token ? 'Present' : 'Missing'}</div>
+                        <div><strong>Stored Role:</strong> ${role}</div>
+                    `;
+                }, 100);
+                
+            } catch (error) {
+                console.error('Login error:', error);
+                statusDiv.innerHTML = `<div class="error">❌ Login failed: ${error.message}</div>`;
+            }
+        }
+
+        async function testMaintenanceCreation() {
+            const statusDiv = document.getElementById('maintenanceStatus');
+            statusDiv.innerHTML = '<div class="info">Testing maintenance creation...</div>';
+            
+            try {
+                // Check authentication first
+                if (!api.isAuthenticated()) {
+                    statusDiv.innerHTML = '<div class="error">❌ Not authenticated. Please login first.</div>';
+                    return;
+                }
+
+                // Get resources first
+                console.log('Getting resources...');
+                const resourcesResponse = await api.resources.getAll();
+                console.log('Resources response:', resourcesResponse);
+                
+                if (!resourcesResponse.success || !resourcesResponse.data.length) {
+                    statusDiv.innerHTML = '<div class="error">❌ No resources available</div>';
+                    return;
+                }
+
+                const firstResource = resourcesResponse.data[0];
+                statusDiv.innerHTML += `<div class="info">Using resource: ${firstResource.nom}</div>`;
+
+                // Create maintenance data
+                const now = new Date();
+                const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+                const dayAfter = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+
+                const maintenanceData = {
+                    ressourceId: firstResource._id,
+                    description: 'Test maintenance via quick test - checking validation and creation process',
+                    dateDebut: tomorrow.toISOString(),
+                    dateFinPrevue: dayAfter.toISOString(),
+                    priorite: 'moyenne',
+                    statut: 'programmee',
+                    notes: 'Test notes for debugging'
+                };
+
+                console.log('Sending maintenance data:', maintenanceData);
+                statusDiv.innerHTML += `<div class="info">Sending maintenance data...</div>`;
+
+                // Create maintenance
+                const response = await api.maintenance.create(maintenanceData);
+                console.log('Maintenance creation response:', response);
+
+                if (response.success) {
+                    statusDiv.innerHTML += `
+                        <div class="success">✅ Maintenance created successfully!</div>
+                        <div>ID: ${response.data._id}</div>
+                        <div>Description: ${response.data.description}</div>
+                    `;
+                } else {
+                    statusDiv.innerHTML += `
+                        <div class="error">❌ Maintenance creation failed</div>
+                        <div>Error: ${response.error}</div>
+                    `;
+                    if (response.details) {
+                        statusDiv.innerHTML += `<div>Details: ${JSON.stringify(response.details, null, 2)}</div>`;
+                    }
+                }
+
+            } catch (error) {
+                console.error('Maintenance test error:', error);
+                statusDiv.innerHTML += `<div class="error">❌ Exception: ${error.message}</div>`;
+            }
+        }
+
+        function goToMaintenance() {
+            // Check auth first
+            if (!api.isAuthenticated()) {
+                alert('Please login first');
+                return;
+            }
+            
+            if (api.getUserRole() !== 'admin') {
+                alert('Access denied. Admin role required.');
+                return;
+            }
+            
+            // Go to maintenance page
+            window.location.href = 'maintenance.html';
+        }
+
+        // Auto-test on load
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Page loaded. Ready for testing.');
+        });
+    </script>
+</body>
+</html>

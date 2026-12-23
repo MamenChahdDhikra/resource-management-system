@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réserver un Ressource</title>
+    <link rel="stylesheet" href="reservier.css">
+</head>
+<body>    <script src="api.js"></script>
+    <script>
+        // Debug: Check if API is loaded
+        console.log('API object:', window.api);
+        console.log('API.resources:', window.api?.resources);
+        console.log('API.resources.getAll:', window.api?.resources?.getAll);
+        
+        // Check authentication
+        if (!api.isAuthenticated()) {
+            window.location.replace('login.html');
+        }
+    </script>
+
+    <header>
+        <h1>Réserver un Ressource</h1>
+        <button onclick="goBack()" style="position: absolute; right: 20px; top: 20px; background-color: #ff6a00; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Retour</button>
+    </header>
+
+    <main>
+        <section class="form-section">
+            <div id="error-message" style="display: none; color: red; margin-bottom: 10px; padding: 10px; background: #ffe6e6; border-radius: 5px;"></div>
+            <div id="success-message" style="display: none; color: green; margin-bottom: 10px; padding: 10px; background: #e6ffe6; border-radius: 5px;"></div>
+            
+            <form id="reservationForm" onsubmit="handleReservation(event)" class="reservation-form">
+                
+                <div class="form-group">
+                    <label for="type">Type de ressource:</label>                    <select id="type" name="type" required onchange="loadResources()">
+                        <option value="">-- Choisir --</option>
+                        <option value="Salle">Salle</option>
+                        <option value="Equipement">Équipement</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="ressource">Choisir la ressource:</label>
+                    <select id="ressource" name="ressource" required>
+                        <option value="">-- Sélectionnez d'abord un type --</option>
+                    </select>
+                </div>                <div class="form-group">
+                    <label for="dateDebut">Date début:</label>
+                    <input type="date" id="dateDebut" name="dateDebut" required onchange="loadAvailableResources()">
+                </div>
+
+                <div class="form-group">
+                    <label for="dateFin">Date fin:</label>
+                    <input type="date" id="dateFin" name="dateFin" required onchange="loadAvailableResources()">
+                </div>
+
+                <div class="form-group">
+                    <label for="heureDebut">Heure début:</label>
+                    <input type="time" id="heureDebut" name="heureDebut" required onchange="loadAvailableResources()">
+                </div>
+
+                <div class="form-group">
+                    <label for="heureFin">Heure fin:</label>
+                    <input type="time" id="heureFin" name="heureFin" required onchange="loadAvailableResources()">
+                </div>
+
+                <div class="form-group">
+                    <label for="motif">Motif de la réservation:</label>
+                    <textarea id="motif" name="motif" rows="3" placeholder="Décrivez brièvement le motif de votre réservation..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn">Réserver</button>
+            </form>
+        </section>
+
+        <section class="available-resources">
+            <h2>Ressources Disponibles</h2>
+            <div id="loading" style="display: none;">Chargement...</div>
+            <ul id="resourcesList" class="ressource-list">
+                <li>Sélectionnez les critères pour voir les ressources disponibles</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer>
+        <p>Université de Khenchela - Gestion des Ressources</p>
+    </footer>
+
+    <script>
+        function goBack() {
+            window.location.href = 'autres.html';
+        }        let allResources = [];
+
+        // Load all resources on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadAllResources();
+            setMinDate();
+            handleResourcePreSelection();
+        });        function setMinDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateDebut').min = today;
+            document.getElementById('dateFin').min = today;
+        }
+
+        // Handle resource pre-selection from URL parameter
+        async function handleResourcePreSelection() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const resourceId = urlParams.get('resource');
+            
+            if (resourceId) {
+                try {
+                    // Find the resource in the loaded resources
+                    const resource = allResources.find(r => r._id === resourceId);
+                    
+                    if (resource) {
+                        // Set the type first
+                        document.getElementById('type').value = resource.type;
+                        
+                        // Load resources for that type
+                        loadResources();
+                        
+                        // Select the specific resource
+                        setTimeout(() => {
+                            document.getElementById('ressource').value = resourceId;
+                        }, 100);
+                        
+                        // Show success message
+                        showSuccess(`Ressource "${resource.nom}" pré-sélectionnée`);
+                    }
+                } catch (error) {
+                    console.error('Error handling pre-selected resource:', error);
+                    showError('Erreur lors du chargement de la ressource pré-sélectionnée');
+                }
+            }
+        }        async function loadAllResources() {
+            try {
+                const response = await api.resources.getPublic();
+                allResources = response.data || [];
+                console.log('Loaded resources:', allResources);
+            } catch (error) {
+                console.error('Error loading resources:', error);
+                showError('Erreur lors du chargement des ressources');
+            }
+        }
+
+        function loadResources() {
+            const typeSelect = document.getElementById('type');
+            const ressourceSelect = document.getElementById('ressource');
+            const selectedType = typeSelect.value;
+
+            // Clear previous options
+            ressourceSelect.innerHTML = '<option value="">-- Sélectionnez une ressource --</option>';
+
+            if (!selectedType || allResources.length === 0) {
+                return;
+            }            // Filter resources by type
+            const filteredResources = allResources.filter(resource => 
+                resource.type && resource.type === selectedType
+            );
+
+            filteredResources.forEach(resource => {
+                const option = document.createElement('option');
+                option.value = resource._id;
+                option.textContent = `${resource.nom} - Capacité: ${resource.capacite || 'N/A'}`;
+                ressourceSelect.appendChild(option);
+            });
+
+            if (filteredResources.length === 0) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Aucune ressource disponible pour ce type';
+                ressourceSelect.appendChild(option);
+            }
+        }        async function loadAvailableResources() {
+            const typeSelect = document.getElementById('type').value;
+            const dateDebut = document.getElementById('dateDebut').value;
+            const dateFin = document.getElementById('dateFin').value;
+            const heureDebut = document.getElementById('heureDebut').value;
+            const heureFin = document.getElementById('heureFin').value;
+
+            if (!typeSelect || !dateDebut || !dateFin || !heureDebut || !heureFin) {
+                return;
+            }
+
+            const resourcesList = document.getElementById('resourcesList');
+            const loading = document.getElementById('loading');
+            
+            try {
+                loading.style.display = 'block';
+                resourcesList.innerHTML = '';
+
+                // Get available resources with the required parameters
+                const response = await api.resources.getAvailable({
+                    dateDebut: dateDebut,
+                    dateFin: dateFin,
+                    heureDebut: heureDebut,
+                    heureFin: heureFin,
+                    type: typeSelect
+                });
+                const availableResources = response.data || [];
+
+                loading.style.display = 'none';                if (availableResources.length === 0) {
+                    resourcesList.innerHTML = '<li>Aucune ressource disponible pour cette période</li>';
+                    return;
+                }
+
+                // Display all available resources (already filtered by type on backend)
+                availableResources.forEach(resource => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <strong>${resource.nom}</strong><br>
+                        Type: ${resource.type}<br>
+                        Capacité: ${resource.capacite || 'N/A'}<br>
+                        Localisation: ${resource.localisation || 'N/A'}
+                    `;
+                    resourcesList.appendChild(li);
+                });
+
+            } catch (error) {
+                console.error('Error loading available resources:', error);
+                loading.style.display = 'none';
+                resourcesList.innerHTML = '<li>Erreur lors du chargement des ressources disponibles</li>';
+            }
+        }        async function handleReservation(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            
+            // Get form values
+            const ressourceId = formData.get('ressource');
+            const dateDebut = formData.get('dateDebut');
+            const dateFin = formData.get('dateFin');
+            const heureDebut = formData.get('heureDebut');
+            const heureFin = formData.get('heureFin');
+            const motif = formData.get('motif');
+
+            // Validate required fields
+            if (!ressourceId || !dateDebut || !dateFin || !heureDebut || !heureFin || !motif) {
+                showError('Tous les champs sont obligatoires');
+                return;
+            }            // Format dates as ISO strings (backend expects this format)
+            // For same-day reservations, both dates should be the same
+            const dateDebutISO = `${dateDebut}T00:00:00.000Z`;
+            const dateFinISO = `${dateFin}T00:00:00.000Z`;
+
+            // Validate dates
+            const startDate = new Date(dateDebut);
+            const endDate = new Date(dateFin);
+            const now = new Date();
+            now.setHours(0, 0, 0, 0); // Reset time for date comparison
+
+            if (startDate < now) {
+                showError('La date de début ne peut pas être dans le passé');
+                return;
+            }
+
+            if (endDate < startDate) {
+                showError('La date de fin doit être postérieure ou égale à la date de début');
+                return;
+            }
+
+            // Validate time logic for same-day reservations
+            if (dateDebut === dateFin) {
+                const [startHour, startMin] = heureDebut.split(':').map(Number);
+                const [endHour, endMin] = heureFin.split(':').map(Number);
+                const startMinutes = startHour * 60 + startMin;
+                const endMinutes = endHour * 60 + endMin;
+
+                if (endMinutes <= startMinutes) {
+                    showError('L\'heure de fin doit être postérieure à l\'heure de début');
+                    return;
+                }
+            }
+
+            const reservationData = {
+                ressource: ressourceId,
+                dateDebut: dateDebutISO,
+                dateFin: dateFinISO,
+                heureDebut: heureDebut,
+                heureFin: heureFin,
+                motif: motif.trim()
+            };
+
+            console.log('Sending reservation data:', reservationData);
+
+            try {
+                showError('', false);
+                showSuccess('', false);
+
+                const response = await api.reservations.create(reservationData);
+                console.log('Reservation created:', response);
+                
+                showSuccess('Réservation créée avec succès!');
+                
+                // Reset form
+                document.getElementById('reservationForm').reset();
+                document.getElementById('resourcesList').innerHTML = '<li>Sélectionnez les critères pour voir les ressources disponibles</li>';
+                
+                // Redirect to reservations page after 2 seconds
+                setTimeout(() => {
+                    window.location.href = 'mes_reservations.html';
+                }, 2000);
+
+            } catch (error) {
+                console.error('Reservation error:', error);
+                showError(error.message || 'Erreur lors de la création de la réservation');
+            }
+        }
+
+        function showError(message, show = true) {
+            const errorDiv = document.getElementById('error-message');
+            if (show && message) {
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+            } else {
+                errorDiv.style.display = 'none';
+            }
+        }
+
+        function showSuccess(message, show = true) {
+            const successDiv = document.getElementById('success-message');
+            if (show && message) {
+                successDiv.textContent = message;
+                successDiv.style.display = 'block';
+            } else {
+                successDiv.style.display = 'none';
+            }
+        }
+    </script>
+
+</body>
+</html>

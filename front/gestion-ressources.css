@@ -1,0 +1,77 @@
+/* خلفية الصفحة */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background-image: url('1.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    min-height: 100vh;
+  }
+  
+  /* العنوان */
+  header h1 {
+    text-align: center;
+    color: #ffffff;
+    padding: 20px;
+    background-color: #01063d;
+  }
+  
+  /* الأقسام */
+  section {
+    background-color: rgba(255, 255, 255, 0.95);
+    margin: 20px auto;
+    padding: 20px;
+    width: 80%;
+    border-radius: 10px;
+    box-shadow: 0 0 10px #ccc;
+  }
+  
+  /* النموذج */
+  form input,
+  form select {
+    width: 100%;
+    padding: 8px;
+    margin: 5px 0 15px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+  }
+  
+  form button {
+    padding: 10px 15px;
+    border: none;
+    background-color: #ff7300;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  
+  form button:hover {
+    background-color: #218838;
+    color: rgb(242, 236, 236);
+  }
+  
+  /* الجدول */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  
+  table th,
+  table td {
+    padding: 10px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+  }
+  
+  table th {
+    background-color: #f0f0f0;
+  }
+  
+  table button {
+    margin-right: 5px;
+    padding: 6px 10px;
+    font-size: 14px;
+  }

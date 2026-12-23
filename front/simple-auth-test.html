@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Auth Test</title>
+</head>
+<body>
+    <h1>Simple Auth Test</h1>
+    <div id="output"></div>
+    <button onclick="runTest()">Run Test</button>
+    
+    <script src="api.js"></script>
+    <script>
+        function log(message) {
+            console.log(message);
+            document.getElementById('output').innerHTML += '<div>' + message + '</div>';
+        }
+        
+        async function runTest() {
+            document.getElementById('output').innerHTML = '';
+            
+            try {
+                log('🚀 Starting auth test...');
+                
+                // Clear existing auth
+                localStorage.removeItem('token');
+                localStorage.removeItem('userRole');
+                localStorage.removeItem('userData');
+                log('✅ Cleared existing auth');
+                
+                // Login
+                log('🔐 Attempting login...');
+                const loginResult = await api.login('admin@example.com', 'admin123');
+                log('✅ Login successful: ' + JSON.stringify(loginResult.user));
+                
+                // Check what was stored
+                const token = localStorage.getItem('token');
+                const role = localStorage.getItem('userRole');
+                const userData = localStorage.getItem('userData');
+                
+                log('📝 Stored token: ' + (token ? 'Present (' + token.substring(0, 20) + '...)' : 'Missing'));
+                log('📝 Stored role: ' + role);
+                log('📝 Stored userData: ' + userData);
+                
+                // Test API functions
+                log('🔍 Testing API functions...');
+                log('api.isAuthenticated(): ' + api.isAuthenticated());
+                log('api.getUserRole(): ' + api.getUserRole());
+                
+                // Simulate maintenance check
+                log('🔧 Simulating maintenance check...');
+                if (!api.isAuthenticated()) {
+                    log('❌ Auth check failed');
+                    return;
+                }
+                
+                const userRole = api.getUserRole();
+                if (userRole !== 'admin') {
+                    log('❌ Role check failed: ' + userRole + ' !== admin');
+                    return;
+                }
+                
+                log('✅ All checks passed!');
+                
+            } catch (error) {
+                log('❌ Error: ' + error.message);
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug API</title>
+</head>
+<body>
+    <h1>API Debug Test</h1>
+    <div id="results"></div>
+    
+    <script src="api.js"></script>
+    <script>
+        function log(message) {
+            const div = document.getElementById('results');
+            div.innerHTML += '<p>' + message + '</p>';
+            console.log(message);
+        }
+        
+        // Test API availability
+        log('Testing API object...');
+        
+        if (typeof window.api === 'undefined') {
+            log('❌ ERROR: window.api is undefined');
+        } else {
+            log('✅ window.api is defined');
+            
+            if (typeof window.api.resources === 'undefined') {
+                log('❌ ERROR: api.resources is undefined');
+            } else {
+                log('✅ api.resources is defined');
+                
+                if (typeof window.api.resources.getAll === 'undefined') {
+                    log('❌ ERROR: api.resources.getAll is undefined');
+                } else if (typeof window.api.resources.getAll !== 'function') {
+                    log('❌ ERROR: api.resources.getAll is not a function, type: ' + typeof window.api.resources.getAll);
+                } else {
+                    log('✅ api.resources.getAll is a function');
+                    
+                    // Test if we can call it
+                    try {
+                        log('Attempting to call api.resources.getAll()...');
+                        window.api.resources.getAll().then(response => {
+                            log('✅ API call successful: ' + JSON.stringify(response).substring(0, 100) + '...');
+                        }).catch(error => {
+                            log('❌ API call failed: ' + error.message);
+                        });
+                    } catch (error) {
+                        log('❌ Error calling API: ' + error.message);
+                    }
+                }
+            }
+        }
+        
+        // List all available methods in api.resources
+        if (window.api && window.api.resources) {
+            log('Available methods in api.resources:');
+            Object.keys(window.api.resources).forEach(key => {
+                log('  - ' + key + ': ' + typeof window.api.resources[key]);
+            });
+        }
+    </script>
+</body>
+</html>

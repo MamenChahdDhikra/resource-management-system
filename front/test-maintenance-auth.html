@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Maintenance Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Minimal Maintenance Access Test</h1>
+    
+    <div id="status"></div>
+    
+    <div>
+        <h3>Manual Login (Admin):</h3>
+        <button onclick="loginAsAdmin()">Login as Admin</button>
+        <button onclick="testAuthOnly()">Test Auth Check Only</button>
+        <button onclick="clearStatus()">Clear</button>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        function addStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.innerHTML = message;
+            status.appendChild(div);
+        }
+        
+        function clearStatus() {
+            document.getElementById('status').innerHTML = '';
+        }
+        
+        async function loginAsAdmin() {
+            try {
+                addStatus('🔄 Logging in as admin...', 'info');
+                const result = await api.login('admin@univ.dz', 'admin123');
+                
+                if (result.success) {
+                    addStatus(`✅ Admin login successful: ${result.user.prenom} ${result.user.nom} (${result.user.role})`, 'success');
+                    addStatus(`🔑 Token stored in localStorage`, 'info');
+                } else {
+                    addStatus(`❌ Login failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addStatus(`❌ Login error: ${error.message}`, 'error');
+            }
+        }
+        
+        function testAuthOnly() {
+            addStatus('🔍 Testing authentication check...', 'info');
+            
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+            
+            addStatus(`Token present: ${token ? 'Yes' : 'No'}`, 'info');
+            addStatus(`User data: ${JSON.stringify(user)}`, 'info');
+            
+            if (!token) {
+                addStatus('❌ No token found - would redirect to index.html', 'error');
+                return false;
+            }
+            
+            if (user.role !== "admin") {
+                addStatus(`❌ Wrong role: "${user.role}" (need "admin") - would redirect to index.html in 2 seconds`, 'error');
+                
+                // Simulate the maintenance page behavior
+                let countdown = 2;
+                const interval = setInterval(() => {
+                    addStatus(`🔄 Redirecting in ${countdown} seconds...`, 'warning');
+                    countdown--;
+                    if (countdown < 0) {
+                        clearInterval(interval);
+                        addStatus('🔄 Would redirect NOW!', 'error');
+                    }
+                }, 1000);
+                
+                return false;
+            }
+            
+            addStatus('✅ Authentication check passed - access granted!', 'success');
+            addStatus('✅ Maintenance page would load successfully', 'success');
+            return true;
+        }
+        
+        // Auto-test on page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                addStatus('📄 Page loaded, testing current auth state...', 'info');
+                testAuthOnly();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

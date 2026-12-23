@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Maintenance Page</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .log { background: #f8f9fa; padding: 10px; margin: 5px 0; border-radius: 3px; font-family: monospace; }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Debug: Maintenance Page Issue</h1>
+    <button onclick="testMaintenanceAccess()">Test Maintenance Access</button>
+    <button onclick="clearLogs()">Clear Logs</button>
+    
+    <div id="logs"></div>
+
+    <script src="api.js"></script>
+    <script>
+        function log(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const div = document.createElement('div');
+            div.className = `log ${type}`;
+            div.textContent = new Date().toLocaleTimeString() + ': ' + message;
+            logs.appendChild(div);
+            console.log(message);
+        }
+        
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+        }
+        
+        async function testMaintenanceAccess() {
+            log('🔄 Starting maintenance access test...', 'info');
+            
+            try {
+                // Step 1: Check if user is logged in
+                const token = localStorage.getItem('token');
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                
+                if (!token) {
+                    log('❌ No token found - user not logged in', 'error');
+                    return;
+                }
+                
+                log(`✅ Token found: ${token.substring(0, 20)}...`, 'success');
+                log(`👤 User: ${user.prenom} ${user.nom} (${user.role})`, 'info');
+                
+                // Step 2: Check role
+                if (user.role !== 'admin') {
+                    log(`❌ Access denied - user role is "${user.role}", need "admin"`, 'error');
+                    log('🔄 This would trigger redirect to index.html after 2 seconds', 'error');
+                    return;
+                }
+                
+                log('✅ Role check passed - user is admin', 'success');
+                
+                // Step 3: Test maintenance API
+                log('🔄 Testing maintenance API...', 'info');
+                
+                try {
+                    const response = await api.maintenance.getAll();
+                    log('✅ Maintenance API call successful', 'success');
+                    log(`📊 Response: ${JSON.stringify(response, null, 2)}`, 'info');
+                } catch (apiError) {
+                    log(`❌ Maintenance API error: ${apiError.message}`, 'error');
+                    log('🔄 This might cause the page to redirect', 'error');
+                }
+                
+                // Step 4: Test other APIs that maintenance page loads
+                try {
+                    log('🔄 Testing resources API...', 'info');
+                    const resourcesResponse = await api.resources.getAll();
+                    log('✅ Resources API successful', 'success');
+                    
+                    log('🔄 Testing maintenance stats API...', 'info');
+                    const statsResponse = await api.maintenance.getStats();
+                    log('✅ Maintenance stats API successful', 'success');
+                    
+                } catch (otherError) {
+                    log(`❌ Other API error: ${otherError.message}`, 'error');
+                }
+                
+            } catch (error) {
+                log(`❌ General error: ${error.message}`, 'error');
+            }
+        }
+        
+        // Simulate the maintenance page checkAuth function
+        function simulateMaintenanceCheck() {
+            log('🔄 Simulating maintenance page checkAuth...', 'info');
+            
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+            if (!token || user.role !== "admin") {
+                log(`❌ checkAuth failed - redirecting to index.html in 2 seconds`, 'error');
+                log(`Token: ${token ? 'exists' : 'missing'}`, 'info');
+                log(`Role: ${user.role || 'undefined'}`, 'info');
+                
+                setTimeout(() => {
+                    log('🔄 Redirect would happen now!', 'error');
+                }, 2000);
+                return false;
+            }
+            
+            log('✅ checkAuth passed', 'success');
+            return true;
+        }
+        
+        // Auto-run test when page loads
+        window.addEventListener('load', () => {
+            log('📄 Page loaded, running automatic test...', 'info');
+            setTimeout(() => {
+                simulateMaintenanceCheck();
+                testMaintenanceAccess();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

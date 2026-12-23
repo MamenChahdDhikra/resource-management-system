@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Open Maintenance Page</title>
+</head>
+<body>
+    <h1>Opening Maintenance Page...</h1>
+    <p>Setting admin token and opening maintenance page...</p>
+    
+    <script>
+        // Set fresh admin token
+        const adminData = {
+            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4MzVmYzZiNmE4YjdjNmNiODI5ZWRkZSIsImlhdCI6MTc0ODM3ODcwMSwiZXhwIjoxNzQ4OTgzNTAxfQ.wkT1mccV7cnSZa4I-cCan6B8vSiVgnrZE-e1JL0LCBg",
+            "user": {
+                "id": "6835fc6b6a8b7c6cb829edde",
+                "nom": "Admin",
+                "prenom": "Système",
+                "email": "admin@univ.dz",
+                "role": "admin"
+            }
+        };
+        
+        localStorage.setItem('token', adminData.token);
+        localStorage.setItem('user', JSON.stringify(adminData.user));
+        
+        // Immediately redirect to maintenance page
+        window.location.href = 'maintenance.html';
+    </script>
+</body>
+</html>

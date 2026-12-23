@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Resource Test</title>
+</head>
+<body>
+    <h1>Testing Resource Loading</h1>
+    <button onclick="testResources()">Test Resources</button>
+    <div id="result"></div>
+
+    <script>
+        async function testResources() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                console.log('Testing direct fetch...');
+                const response = await fetch('http://localhost:8080/api/resources/public');
+                const data = await response.json();
+                
+                console.log('Response:', data);
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <h3>✅ Success! Found ${data.data.length} resources:</h3>
+                        <ul>
+                            ${data.data.map(r => `<li><strong>${r.nom}</strong> - ${r.type} - ${r.statut}</li>`).join('')}
+                        </ul>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<h3>❌ API returned error: ${data.error}</h3>`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `<h3>❌ Error: ${error.message}</h3>`;
+            }
+        }
+        
+        // Auto-test on load
+        window.addEventListener('load', testResources);
+    </script>
+</body>
+</html>

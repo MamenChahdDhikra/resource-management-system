@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liste des Ressources</title>
+  <link rel="stylesheet" href="ressources.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+  <header>
+    <h1><i class="fas fa-list"></i> Liste des Ressources</h1>
+    <div class="header-actions">
+      <button onclick="goToLogin()" class="btn btn-primary">
+        <i class="fas fa-sign-in-alt"></i> Se connecter
+      </button>
+    </div>
+  </header>
+
+  <!-- Loading Spinner -->
+  <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+    <i class="fas fa-spinner fa-spin"></i> Chargement des ressources...
+  </div>
+
+  <!-- Message Container -->
+  <div id="messageContainer"></div>
+
+  <!-- Filters -->
+  <section class="filters">
+    <div class="filter-group">
+      <label for="typeFilter">Type :</label>      <select id="typeFilter" onchange="filterResources()">
+        <option value="tous">Tous</option>
+        <option value="Salle">Salle</option>
+        <option value="Equipement">Équipement</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="statutFilter">Statut :</label>      <select id="statutFilter" onchange="filterResources()">
+        <option value="tous">Tous</option>
+        <option value="Disponible">Disponible</option>
+        <option value="Occupé">Occupé</option>
+        <option value="Maintenance">En maintenance</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="searchInput">Rechercher :</label>
+      <input type="text" id="searchInput" placeholder="Nom de la ressource..." oninput="filterResources()">
+    </div>
+  </section>
+
+  <!-- Resources Container -->
+  <div id="resourcesContainer" class="resources-container">
+    <div class="resource-placeholder">
+      <i class="fas fa-box-open"></i>
+      <p>Chargement des ressources...</p>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script>
+    let allResources = [];
+    let filteredResources = [];
+
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', function() {
+      loadResources();
+    });    // Load resources from API
+    async function loadResources() {
+      showLoading(true);
+      try {
+        const response = await api.resources.getPublic();
+        allResources = response.data || [];
+        filteredResources = [...allResources];
+        displayResources();
+      } catch (error) {
+        console.error('Error loading resources:', error);
+        showMessage('Erreur lors du chargement des ressources', 'error');
+        displayEmptyState();
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    // Display resources
+    function displayResources() {
+      const container = document.getElementById('resourcesContainer');
+      
+      if (filteredResources.length === 0) {
+        displayEmptyState();
+        return;
+      }
+
+      container.innerHTML = filteredResources.map(resource => `
+        <div class="resource-card">
+          <div class="resource-header">
+            <h3><i class="fas fa-${resource.type === 'Salle' ? 'door-open' : 'laptop'}"></i> ${resource.nom}</h3>
+            <span class="status-badge ${resource.statut}">${resource.statut}</span>
+          </div>
+          <div class="resource-content">
+            <p class="description">${resource.description || 'Aucune description disponible'}</p>
+            <div class="resource-info">
+              <div class="info-item">
+                <i class="fas fa-tag"></i>
+                <span>Type: ${resource.type}</span>
+              </div>
+              ${resource.capacite ? `
+                <div class="info-item">
+                  <i class="fas fa-users"></i>
+                  <span>Capacité: ${resource.capacite} personnes</span>
+                </div>
+              ` : ''}
+              ${resource.localisation ? `
+                <div class="info-item">
+                  <i class="fas fa-map-marker-alt"></i>
+                  <span>Localisation: ${resource.localisation}</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+          <div class="resource-actions">
+            ${resource.statut === 'Disponible' ? `
+              <button onclick="reserveResource('${resource._id}')" class="btn btn-primary">
+                <i class="fas fa-calendar-plus"></i> Réserver
+              </button>
+            ` : `
+              <button class="btn btn-disabled" disabled>
+                <i class="fas fa-ban"></i> Non disponible
+              </button>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Display empty state
+    function displayEmptyState() {
+      const container = document.getElementById('resourcesContainer');
+      container.innerHTML = `
+        <div class="empty-state">
+          <i class="fas fa-search"></i>
+          <h3>Aucune ressource trouvée</h3>
+          <p>Aucune ressource ne correspond aux critères de recherche</p>
+        </div>
+      `;
+    }
+
+    // Filter resources
+    function filterResources() {
+      const typeFilter = document.getElementById('typeFilter').value;
+      const statutFilter = document.getElementById('statutFilter').value;
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+      filteredResources = allResources.filter(resource => {
+        const matchesType = typeFilter === 'tous' || resource.type === typeFilter;
+        const matchesStatut = statutFilter === 'tous' || resource.statut === statutFilter;
+        const matchesSearch = resource.nom.toLowerCase().includes(searchTerm) || 
+                            (resource.description && resource.description.toLowerCase().includes(searchTerm));
+        
+        return matchesType && matchesStatut && matchesSearch;
+      });
+
+      displayResources();
+    }
+
+    // Reserve resource (redirect to login if not authenticated)
+    function reserveResource(resourceId) {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        showMessage('Vous devez être connecté pour réserver une ressource', 'info');
+        setTimeout(() => {
+          window.location.href = 'login.html';
+        }, 2000);
+        return;
+      }
+      
+      // Redirect to reservation page with resource ID
+      window.location.href = `reservier.html?resource=${resourceId}`;
+    }
+
+    // Go to login page
+    function goToLogin() {
+      window.location.href = 'login.html';
+    }
+
+    // Show loading spinner
+    function showLoading(show) {
+      const spinner = document.getElementById('loadingSpinner');
+      spinner.style.display = show ? 'block' : 'none';
+    }
+
+    // Show message
+    function showMessage(message, type = 'info') {
+      const container = document.getElementById('messageContainer');
+      container.innerHTML = `
+        <div class="message ${type}">
+          <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+          ${message}
+        </div>
+      `;
+
+      // Auto-hide message after 5 seconds
+      setTimeout(() => {
+        container.innerHTML = '';
+      }, 5000);
+    }
+  </script>
+</body>
+</html>

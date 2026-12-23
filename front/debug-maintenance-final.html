@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Maintenance Authentication - Final</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; }
+        .section { background: #f4f4f4; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { color: #155724; background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { color: #721c24; background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        .info { color: #0c5460; background-color: #d1ecf1; border: 1px solid #bee5eb; }
+        .warning { color: #856404; background-color: #fff3cd; border: 1px solid #ffeaa7; }
+        button { padding: 10px 15px; margin: 5px; border: none; border-radius: 3px; cursor: pointer; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        pre { white-space: pre-wrap; font-size: 12px; }
+        #log { max-height: 400px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Final Debug - Maintenance Authentication</h1>
+    
+    <div class="section">
+        <h3>Current Authentication Status</h3>
+        <div id="auth-status">Loading...</div>
+        <button class="btn-primary" onclick="refreshStatus()">🔄 Refresh Status</button>
+    </div>
+
+    <div class="section">
+        <h3>Quick Actions</h3>
+        <button class="btn-success" onclick="loginAsAdmin()">👨‍💼 Login as Admin</button>
+        <button class="btn-danger" onclick="clearAuth()">🗑️ Clear Auth</button>
+        <button class="btn-primary" onclick="testMaintenanceAccess()">🔧 Test Maintenance Access</button>
+        <button class="btn-primary" onclick="testApiCalls()">🌐 Test API Calls</button>
+    </div>
+
+    <div class="section">
+        <h3>Results</h3>
+        <div id="result">No tests run yet.</div>
+    </div>
+
+    <div class="section">
+        <h3>Debug Log</h3>
+        <div id="log"></div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logDiv = document.getElementById('log');
+            const logEntry = document.createElement('div');
+            logEntry.className = type;
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            logDiv.appendChild(logEntry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `section ${type}`;
+            resultDiv.innerHTML = message;
+        }
+
+        function refreshStatus() {
+            log('🔄 Refreshing authentication status...');
+            
+            const token = localStorage.getItem('token');
+            const userRole = localStorage.getItem('userRole');
+            const userData = localStorage.getItem('userData');
+            const isAuth = api.isAuthenticated();
+            const userRoleFromApi = api.getUserRole();
+            
+            let userObj = null;
+            try {
+                userObj = userData ? JSON.parse(userData) : null;
+            } catch (e) {
+                log(`❌ Error parsing userData: ${e.message}`, 'error');
+            }
+            
+            const statusDiv = document.getElementById('auth-status');
+            statusDiv.innerHTML = `
+                <div class="info">
+                    <p><strong>🔐 Is Authenticated:</strong> ${isAuth ? '✅ Yes' : '❌ No'}</p>
+                    <p><strong>🎫 Token exists:</strong> ${token ? '✅ Yes' : '❌ No'}</p>
+                    <p><strong>👤 User Role (localStorage):</strong> ${userRole || '❌ None'}</p>
+                    <p><strong>👤 User Role (API):</strong> ${userRoleFromApi || '❌ None'}</p>
+                    <p><strong>📱 User Data exists:</strong> ${userData ? '✅ Yes' : '❌ No'}</p>
+                    ${userObj ? `
+                        <p><strong>📋 User Details:</strong></p>
+                        <pre>${JSON.stringify(userObj, null, 2)}</pre>
+                    ` : ''}
+                    ${token ? `
+                        <p><strong>🔑 Token Preview:</strong> ${token.substring(0, 30)}...</p>
+                    ` : ''}
+                </div>
+            `;
+            
+            log(`✅ Status refreshed. Auth: ${isAuth}, Role: ${userRoleFromApi}`);
+        }
+
+        async function loginAsAdmin() {
+            try {
+                log('🔐 Attempting admin login...', 'info');
+                showResult('🔄 Logging in as admin...', 'info');
+                
+                const response = await api.login('admin@example.com', 'admin123');
+                
+                if (response.success) {
+                    log('✅ Admin login successful!', 'success');
+                    showResult(`✅ Successfully logged in as admin: ${response.user.prenom} ${response.user.nom}`, 'success');
+                    refreshStatus();
+                } else {
+                    log(`❌ Login failed: ${response.error}`, 'error');
+                    showResult(`❌ Login failed: ${response.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Login error: ${error.message}`, 'error');
+                showResult(`❌ Login failed: ${error.message}`, 'error');
+            }
+        }
+
+        function clearAuth() {
+            log('🗑️ Clearing all authentication data...', 'warning');
+            localStorage.removeItem('token');
+            localStorage.removeItem('userRole');
+            localStorage.removeItem('userData');
+            refreshStatus();
+            showResult('✅ All authentication data cleared.', 'success');
+            log('✅ Authentication data cleared', 'success');
+        }
+
+        function testMaintenanceAccess() {
+            log('🔧 Testing maintenance access logic...', 'info');
+            
+            const isAuth = api.isAuthenticated();
+            const userRole = api.getUserRole();
+            
+            log(`📊 Authentication check: ${isAuth}`);
+            log(`👤 User role: ${userRole}`);
+            
+            if (!isAuth) {
+                log('❌ Not authenticated - would redirect to login', 'error');
+                showResult('❌ Access denied: Not authenticated', 'error');
+                return;
+            }
+            
+            if (userRole !== 'admin') {
+                log(`❌ Role check failed: '${userRole}' !== 'admin'`, 'error');
+                showResult(`❌ Access denied: Role '${userRole || 'non défini'}' is not admin`, 'error');
+                return;
+            }
+            
+            log('✅ All checks passed - maintenance access would be granted', 'success');
+            showResult('✅ Maintenance access granted! You can access the maintenance page.', 'success');
+        }
+
+        async function testApiCalls() {
+            try {
+                log('🌐 Testing API calls...', 'info');
+                showResult('🔄 Testing API endpoints...', 'info');
+                
+                // Test profile endpoint
+                log('📋 Testing profile endpoint...');
+                const profile = await api.getUserProfile();
+                log(`✅ Profile: ${profile.user.nom} ${profile.user.prenom} (${profile.user.role})`);
+                
+                // Test maintenance endpoint
+                log('🔧 Testing maintenance endpoint...');
+                const maintenances = await api.maintenance.getAll();
+                log(`✅ Maintenances: ${maintenances.data ? maintenances.data.length : 0} items`);
+                
+                showResult(`
+                    ✅ API Tests Successful!<br>
+                    📋 Profile: ${profile.user.nom} ${profile.user.prenom} (${profile.user.role})<br>
+                    🔧 Maintenances: ${maintenances.data ? maintenances.data.length : 0} items
+                `, 'success');
+                
+            } catch (error) {
+                log(`❌ API test error: ${error.message}`, 'error');
+                showResult(`❌ API test failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            log('🚀 Debug page loaded');
+            refreshStatus();
+        });
+    </script>
+</body>
+</html>

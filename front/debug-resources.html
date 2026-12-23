@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Resources</title>
+</head>
+<body>
+    <h1>Debug Resources Loading</h1>
+    <div id="status">Loading...</div>
+    <div id="result"></div>
+
+    <script src="api.js"></script>
+    <script>
+        async function testResourcesAPI() {
+            const statusDiv = document.getElementById('status');
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                statusDiv.textContent = 'Testing API...';
+                console.log('Testing resources API...');
+                
+                // Test public resources endpoint
+                const response = await api.resources.getPublic();
+                console.log('API Response:', response);
+                
+                statusDiv.textContent = 'Success!';
+                resultDiv.innerHTML = `
+                    <h3>Resources loaded successfully:</h3>
+                    <ul>
+                        ${response.data.map(resource => 
+                            `<li><strong>${resource.nom}</strong> (${resource.type}) - ${resource.statut}</li>`
+                        ).join('')}
+                    </ul>
+                `;
+                
+            } catch (error) {
+                console.error('Error testing API:', error);
+                statusDiv.textContent = 'Error!';
+                resultDiv.innerHTML = `
+                    <h3>Error:</h3>
+                    <p style="color: red;">${error.message}</p>
+                    <p><strong>Full error:</strong> ${JSON.stringify(error, null, 2)}</p>
+                `;
+            }
+        }
+        
+        // Test when page loads
+        window.addEventListener('load', testResourcesAPI);
+    </script>
+</body>
+</html>

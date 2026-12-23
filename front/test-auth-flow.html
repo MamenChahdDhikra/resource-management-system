@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Auth Flow</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>Authentication Flow Test</h1>
+    
+    <div class="test-section">
+        <h3>Step 1: Clear Storage and Login</h3>
+        <button onclick="clearStorageAndLogin()">Clear Storage & Login as Admin</button>
+        <div id="loginResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>Step 2: Check Storage After Login</h3>
+        <button onclick="checkStorage()">Check Storage</button>
+        <div id="storageResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>Step 3: Test API Functions</h3>
+        <button onclick="testApiFunctions()">Test API Functions</button>
+        <div id="apiResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>Step 4: Simulate Maintenance Auth Check</h3>
+        <button onclick="testMaintenanceAuth()">Test Maintenance Auth</button>
+        <div id="maintenanceResult"></div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        async function clearStorageAndLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.innerHTML = '<div class="info">Clearing storage and logging in...</div>';
+            
+            try {
+                // Clear storage
+                localStorage.clear();
+                console.log("Storage cleared");
+                
+                // Login
+                const loginData = await api.login('admin@example.com', 'admin123');
+                console.log("Login response:", loginData);
+                
+                resultDiv.innerHTML = `
+                    <div class="success">✓ Login successful!</div>
+                    <div>User: ${loginData.user.email}</div>
+                    <div>Role: ${loginData.user.role}</div>
+                    <div>Token: ${loginData.token ? 'Present' : 'Missing'}</div>
+                `;
+            } catch (error) {
+                console.error("Login error:", error);
+                resultDiv.innerHTML = `<div class="error">✗ Login failed: ${error.message}</div>`;
+            }
+        }
+
+        function checkStorage() {
+            const resultDiv = document.getElementById('storageResult');
+            
+            const token = localStorage.getItem('token');
+            const userRole = localStorage.getItem('userRole');
+            const userData = localStorage.getItem('userData');
+            
+            console.log("Storage check - token:", token);
+            console.log("Storage check - userRole:", userRole);
+            console.log("Storage check - userData:", userData);
+            
+            resultDiv.innerHTML = `
+                <div><strong>Token:</strong> ${token ? 'Present (' + token.substring(0, 20) + '...)' : 'Missing'}</div>
+                <div><strong>UserRole:</strong> "${userRole}" (type: ${typeof userRole})</div>
+                <div><strong>UserData:</strong> ${userData ? 'Present' : 'Missing'}</div>
+                ${userData ? `<div><strong>Parsed UserData:</strong> ${JSON.stringify(JSON.parse(userData), null, 2)}</div>` : ''}
+            `;
+        }
+
+        function testApiFunctions() {
+            const resultDiv = document.getElementById('apiResult');
+            
+            try {
+                const isAuth = api.isAuthenticated();
+                const userRole = api.getUserRole();
+                
+                console.log("API isAuthenticated():", isAuth);
+                console.log("API getUserRole():", userRole);
+                
+                resultDiv.innerHTML = `
+                    <div><strong>api.isAuthenticated():</strong> ${isAuth} (type: ${typeof isAuth})</div>
+                    <div><strong>api.getUserRole():</strong> "${userRole}" (type: ${typeof userRole})</div>
+                    <div><strong>Role equals 'admin':</strong> ${userRole === 'admin'}</div>
+                    <div><strong>Role strict comparison:</strong> "${userRole}" === "admin" = ${userRole === "admin"}</div>
+                `;
+            } catch (error) {
+                console.error("API functions error:", error);
+                resultDiv.innerHTML = `<div class="error">✗ API functions failed: ${error.message}</div>`;
+            }
+        }
+
+        function testMaintenanceAuth() {
+            const resultDiv = document.getElementById('maintenanceResult');
+            
+            try {
+                console.log("=== MAINTENANCE AUTH TEST ===");
+                
+                // Simulate the exact logic from maintenance.js
+                console.log("API object exists:", typeof api !== 'undefined');
+                console.log("API isAuthenticated exists:", typeof api?.isAuthenticated === 'function');
+                console.log("API getUserRole exists:", typeof api?.getUserRole === 'function');
+
+                // Check localStorage directly
+                const token = localStorage.getItem('token');
+                const storedRole = localStorage.getItem('userRole');
+                const userData = localStorage.getItem('userData');
+                console.log("localStorage token:", token ? 'exists' : 'missing');
+                console.log("localStorage userRole:", storedRole);
+                console.log("localStorage userData:", userData ? 'exists' : 'missing');
+
+                // Use API functions
+                const isAuthenticated = api.isAuthenticated();
+                console.log("api.isAuthenticated():", isAuthenticated);
+                
+                if (!isAuthenticated) {
+                    resultDiv.innerHTML = '<div class="error">✗ Not authenticated</div>';
+                    return;
+                }
+
+                const userRole = api.getUserRole();
+                console.log("User role from api.getUserRole():", userRole);
+                console.log("User role type:", typeof userRole);
+                console.log("User role === 'admin':", userRole === "admin");
+
+                if (userRole !== "admin") {
+                    resultDiv.innerHTML = `
+                        <div class="error">✗ Access denied</div>
+                        <div>Role: "${userRole}" (expected: "admin")</div>
+                        <div>Comparison: "${userRole}" !== "admin" = ${userRole !== "admin"}</div>
+                    `;
+                    return;
+                }
+
+                resultDiv.innerHTML = '<div class="success">✓ Maintenance auth check passed!</div>';
+                
+            } catch (error) {
+                console.error("Maintenance auth test error:", error);
+                resultDiv.innerHTML = `<div class="error">✗ Maintenance auth test failed: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

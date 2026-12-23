@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Réservations</title>
+    <link rel="stylesheet" href="mes_reservations.css">
+</head>
+<body>
+    <script src="api.js"></script>
+    <script>
+        // Check authentication
+        if (!api.isAuthenticated()) {
+            window.location.replace('login.html');
+        }
+    </script>
+
+    <header>
+        <h1>Mes Réservations</h1>
+        <button onclick="goBack()" style="position: absolute; right: 20px; top: 20px; background-color: #ff6a00; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Retour</button>
+    </header>
+
+    <main>
+        <section class="reservations-section">
+            <div id="loading" style="text-align: center; padding: 20px;">Chargement de vos réservations...</div>
+            <div id="error-message" style="display: none; color: red; margin-bottom: 10px; padding: 10px; background: #ffe6e6; border-radius: 5px;"></div>
+            
+            <div id="reservations-container" style="display: none;">
+                <table class="reservations-table">
+                    <thead>
+                        <tr>
+                            <th>Ressource</th>
+                            <th>Date Début</th>
+                            <th>Date Fin</th>
+                            <th>Heure Début</th>
+                            <th>Heure Fin</th>
+                            <th>Motif</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reservations-tbody">
+                        <!-- Reservations will be loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="no-reservations" style="display: none; text-align: center; padding: 40px;">
+                <p>Vous n'avez aucune réservation.</p>
+                <button onclick="window.location.href='reservier.html'" class="btn" style="background-color: #ff6a00; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">Faire une réservation</button>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Université de Khenchela - Gestion des Ressources</p>
+    </footer>
+
+    <script>
+        function goBack() {
+            window.location.href = 'autres.html';
+        }
+
+        // Load user reservations on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadUserReservations();
+        });
+
+        async function loadUserReservations() {
+            const loading = document.getElementById('loading');
+            const errorMessage = document.getElementById('error-message');
+            const reservationsContainer = document.getElementById('reservations-container');
+            const noReservations = document.getElementById('no-reservations');
+            const tbody = document.getElementById('reservations-tbody');            try {
+                loading.style.display = 'block';
+                errorMessage.style.display = 'none';
+                reservationsContainer.style.display = 'none';
+                noReservations.style.display = 'none';
+
+                const response = await api.reservations.getMy();
+                const reservations = response.data || response.reservations || response || [];
+
+                loading.style.display = 'none';
+
+                if (reservations.length === 0) {
+                    noReservations.style.display = 'block';
+                    return;
+                }
+
+                // Clear existing content
+                tbody.innerHTML = '';
+
+                // Add reservations to table
+                reservations.forEach(reservation => {
+                    const row = createReservationRow(reservation);
+                    tbody.appendChild(row);
+                });
+
+                reservationsContainer.style.display = 'block';
+
+            } catch (error) {
+                console.error('Error loading reservations:', error);
+                loading.style.display = 'none';
+                errorMessage.textContent = 'Erreur lors du chargement des réservations: ' + error.message;
+                errorMessage.style.display = 'block';
+            }
+        }        function createReservationRow(reservation) {
+            const tr = document.createElement('tr');
+            
+            // Format dates
+            const dateDebut = new Date(reservation.dateDebut);
+            const dateFin = new Date(reservation.dateFin);
+            
+            const dateDebutStr = dateDebut.toLocaleDateString('fr-FR');
+            const dateFinStr = dateFin.toLocaleDateString('fr-FR');
+            // Use the actual time fields instead of extracting from date objects
+            const heureDebutStr = reservation.heureDebut || 'N/A';
+            const heureFinStr = reservation.heureFin || 'N/A';
+
+            // Get status color
+            const statusClass = getStatusClass(reservation.statut);
+
+            tr.innerHTML = `
+                <td>${reservation.ressource?.nom || 'Ressource supprimée'}</td>
+                <td>${dateDebutStr}</td>
+                <td>${dateFinStr}</td>
+                <td>${heureDebutStr}</td>
+                <td>${heureFinStr}</td>
+                <td>${reservation.motif || 'N/A'}</td>
+                <td><span class="status ${statusClass}">${getStatusText(reservation.statut)}</span></td>
+                <td>
+                    ${canCancelReservation(reservation) ? 
+                        `<button class="btn cancel" onclick="cancelReservation('${reservation._id}')">Annuler</button>` : 
+                        '<span style="color: #888;">Non modifiable</span>'
+                    }
+                </td>
+            `;
+            
+            return tr;
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'en_attente': 'En attente',
+                'confirmee': 'Confirmée',
+                'annulee': 'Annulée',
+                'terminee': 'Terminée'
+            };
+            return statusMap[status] || status;
+        }
+
+        function getStatusClass(status) {
+            const classMap = {
+                'en_attente': 'pending',
+                'confirmee': 'confirmed',
+                'annulee': 'cancelled',
+                'terminee': 'completed'
+            };
+            return classMap[status] || '';
+        }
+
+        function canCancelReservation(reservation) {
+            // Can only cancel if status is 'en_attente' or 'confirmee' and reservation is in the future
+            if (reservation.statut === 'annulee' || reservation.statut === 'terminee') {
+                return false;
+            }
+            
+            const now = new Date();
+            const reservationStart = new Date(reservation.dateDebut);
+            
+            // Allow cancellation if reservation starts more than 1 hour from now
+            return reservationStart.getTime() > (now.getTime() + 60 * 60 * 1000);
+        }
+
+        async function cancelReservation(reservationId) {
+            if (!confirm('Êtes-vous sûr de vouloir annuler cette réservation ?')) {
+                return;
+            }            try {
+                await api.reservations.cancel(reservationId);
+                alert('Réservation annulée avec succès');
+                await loadUserReservations(); // Reload the list
+            } catch (error) {
+                console.error('Error cancelling reservation:', error);
+                alert('Erreur lors de l\'annulation: ' + error.message);
+            }
+        }
+
+        // Add some basic styling for status
+        const style = document.createElement('style');
+        style.textContent = `
+            .status {
+                padding: 4px 8px;
+                border-radius: 4px;
+                font-size: 0.9em;
+                font-weight: bold;
+            }
+            .status.pending { background: #fff3cd; color: #856404; }
+            .status.confirmed { background: #d4edda; color: #155724; }
+            .status.cancelled { background: #f8d7da; color: #721c24; }
+            .status.completed { background: #d1ecf1; color: #0c5460; }
+            .btn.cancel {
+                background-color: #dc3545;
+                color: white;
+                border: none;
+                padding: 5px 10px;
+                border-radius: 3px;
+                cursor: pointer;
+                font-size: 0.9em;
+            }
+            .btn.cancel:hover {
+                background-color: #c82333;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+
+</body>
+</html>

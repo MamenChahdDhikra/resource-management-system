@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test de Connexion API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; }
+        #console { background-color: #f8f9fa; padding: 15px; margin-top: 20px; font-family: monospace; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test de Connexion API</h1>
+    
+    <div>
+        <button onclick="testConnection()">Tester la Connexion</button>
+        <button onclick="testLogin()">Tester le Login</button>
+        <button onclick="clearResults()">Effacer</button>
+    </div>
+    
+    <div id="results"></div>
+    <div id="console"></div>
+
+    <script>
+        const API_BASE_URL = "http://localhost:8080/api";
+        
+        function log(message) {
+            const console = document.getElementById('console');
+            console.textContent += new Date().toLocaleTimeString() + ': ' + message + '\n';
+        }
+        
+        function addResult(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `test-result ${type}`;
+            div.textContent = message;
+            results.appendChild(div);
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('console').textContent = '';
+        }
+        
+        async function testConnection() {
+            log('Testing basic connection...');
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`, {
+                    method: 'GET',
+                    mode: 'cors',
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    addResult('✅ Connexion réussie au serveur backend', 'success');
+                    log('Connection successful');
+                } else {
+                    addResult(`⚠️ Serveur accessible mais erreur HTTP: ${response.status}`, 'error');
+                    log(`HTTP error: ${response.status}`);
+                }
+            } catch (error) {
+                addResult(`❌ Erreur de connexion: ${error.message}`, 'error');
+                log(`Connection error: ${error.message}`);
+            }
+        }
+        
+        async function testLogin() {
+            log('Testing login...');
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    mode: 'cors',
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: 'etudiant@univ.dz',
+                        password: 'etudiant123'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    addResult('✅ Login réussi!', 'success');
+                    addResult(`👤 Utilisateur: ${data.user.prenom} ${data.user.nom}`, 'info');
+                    log('Login successful');
+                    log(`Token received: ${data.token.substring(0, 20)}...`);
+                } else {
+                    addResult(`❌ Login échoué: ${data.error}`, 'error');
+                    log(`Login failed: ${data.error}`);
+                }
+            } catch (error) {
+                addResult(`❌ Erreur lors du login: ${error.message}`, 'error');
+                log(`Login error: ${error.message}`);
+            }
+        }
+        
+        // Test automatique au chargement
+        window.onload = function() {
+            log('Page loaded, running automatic tests...');
+            setTimeout(testConnection, 500);
+            setTimeout(testLogin, 1000);
+        };
+    </script>
+</body>
+</html>

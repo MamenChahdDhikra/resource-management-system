@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# MongoDB local data
+mongodb-data/
+
+# Uploads (runtime files)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Windows Zone.Identifier files
+*Zone.Identifier
+
+# Logs & temp
+*.log
+.DS_Store
+Thumbs.db
