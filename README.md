@@ -1,67 +1,135 @@
-# 🎓 University Resource Management System
+# 🎓 Gestion des Ressources Universitaires
 
-A comprehensive web application for managing university resources (rooms, equipment) and handling reservations.
+> Application web full-stack de gestion des ressources universitaires (salles, équipements) avec système de réservation, maintenance et gestion des utilisateurs.
 
-## ✨ Features
-
-- 🏢 **Resource Management**: Add, edit, and manage rooms and equipment
-- 📅 **Reservation System**: Students can reserve resources with validation
-- 👥 **User Management**: Admin, teacher, and student roles
-- 🔐 **Authentication**: Secure JWT-based login system
-- 📊 **Dashboard**: Administrative dashboard with statistics
-- 🔧 **Maintenance**: Track equipment maintenance schedules
-
-## 🚀 Quick Start
-
-### For Windows Users:
-
-1. **Double-click `START_WINDOWS.bat`** - This will handle everything automatically!
-2. Open your browser to: http://localhost:3002/login.html
-3. Login with: **admin@test.com** / **admin123**
-
-### Manual Setup:
-
-See `WINDOWS_SETUP_GUIDE.md` for detailed instructions.
-
-## 🌐 Access Points
-
-- **Main Application**: http://localhost:3002
-- **Login Page**: http://localhost:3002/login.html
-- **Admin Dashboard**: http://localhost:3002/admin-dashboard.html
-- **Backend API**: http://localhost:8080/api
-
-## 🔑 Default Credentials
-
-- **Admin**: admin@test.com / admin123
-- **Teacher**: teacher@test.com / teacher123
-- **Student**: student@test.com / student123
-
-## 🛠️ Technology Stack
-
-- **Backend**: Node.js, Express.js, MongoDB, JWT
-- **Frontend**: HTML5, CSS3, JavaScript (Vanilla)
-- **Database**: MongoDB (local or Atlas)
-
-## 📁 Project Structure
-
-```
-├── backend/           # Node.js API server
-├── front/            # Frontend web files
-├── START_WINDOWS.bat # Windows startup script
-└── README.md         # This file
-```
-
-## 🆘 Need Help?
-
-1. **For Windows setup**: See `WINDOWS_SETUP_GUIDE.md`
-2. **For issues**: Check the Command Prompt windows for error messages
-3. **Backend not working?** Make sure MongoDB is running
-4. **Frontend not loading?** Check if Python is installed correctly
-
-## 📞 Support
-
-Contact the developer if you encounter any issues during setup or usage.
+[![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-5.x-blue.svg)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-green.svg)](https://www.mongodb.com/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
 
-**Made with ❤️ for University of Khenchela**
+## ✨ Fonctionnalités
+
+- **🔐 Authentification JWT** — inscription, connexion, rôles (admin, enseignant, étudiant)
+- **🏢 Gestion des ressources** — salles et équipements avec photos, état, disponibilités
+- **📅 Système de réservation** — réservation avec vérification des conflits horaires
+- **🔧 Suivi de maintenance** — signalement et suivi des interventions
+- **👥 Gestion des utilisateurs** — tableau de bord administrateur avec statistiques
+- **📊 Tableau de bord** — indicateurs d'utilisation en temps réel
+
+## 🛠️ Stack technique
+
+| Couche | Technologies |
+|---|---|
+| **Backend** | Node.js, Express 5, Mongoose, JWT, Helmet, Multer |
+| **Base de données** | MongoDB |
+| **Frontend** | HTML5, CSS3, JavaScript vanilla |
+| **Sécurité** | bcryptjs, express-validator, CORS configuré |
+
+## 📁 Structure du projet
+
+```
+gestion-ressource-communs/
+├── backend/          # API REST (Express + MongoDB)
+│   ├── config/       # Configuration (database)
+│   ├── controllers/  # Logique métier
+│   ├── middleware/   # Auth, validation
+│   ├── models/       # Schémas Mongoose
+│   ├── routes/       # Routes API
+│   └── uploads/      # Fichiers uploadés
+├── front/            # Interface utilisateur (pages statiques)
+│   ├── debug/        # Pages de test/débogage (hors prod)
+│   └── images/
+├── docs/             # Documentation & rapports
+├── tests/manual/     # Scripts de test manuels
+├── START_WINDOWS.bat # Lanceur tout-en-un (Windows)
+└── package.json
+```
+
+## 🚀 Démarrage rapide
+
+### Prérequis
+
+- [Node.js](https://nodejs.org/) 18+
+- [MongoDB](https://www.mongodb.com/) (local ou Atlas)
+- [Python](https://www.python.org/) (pour servir le frontend)
+
+### Installation
+
+```bash
+# 1. Backend
+cd backend
+npm install
+cp .env.example .env   # puis éditez les valeurs
+
+# 2. Frontend (racine)
+cd ..
+npm install
+```
+
+### Lancement
+
+**Option A — Windows (recommandé)** : double-cliquez sur `START_WINDOWS.bat`
+
+**Option B — Manuel** :
+
+```bash
+# Terminal 1 : MongoDB (si pas de service)
+"C:\Program Files\MongoDB\Server\6.0\bin\mongod.exe" --dbpath ./backend/mongodb-data --port 27017
+
+# Terminal 2 : Backend
+cd backend && npm start        # → http://localhost:8080
+
+# Terminal 3 : Frontend
+cd front && python -m http.server 3002   # → http://localhost:3002/login.html
+```
+
+### Initialiser la base de données
+
+```bash
+cd backend
+node seed-data.js    # crée utilisateurs + ressources de test
+```
+
+## 🔑 Comptes de test
+
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| 👨‍💼 Admin | `admin@university.ma` | `admin123` |
+| 👨‍🏫 Enseignant | `prof@university.ma` | `prof123` |
+| 👨‍🎓 Étudiant | `student@university.ma` | `student123` |
+
+## 🔌 API — endpoints principaux
+
+Base : `http://localhost:8080/api`
+
+| Méthode | Endpoint | Description |
+|---|---|---|
+| `POST` | `/auth/login` | Connexion |
+| `POST` | `/auth/register` | Inscription |
+| `GET` | `/resources` | Liste des ressources (auth) |
+| `GET` | `/resources/public` | Ressources publiques |
+| `POST` | `/reservations` | Créer une réservation |
+| `GET` | `/reservations/my-reservations` | Mes réservations |
+| `GET` | `/admin/stats` | Statistiques (admin) |
+| `GET` | `/health` | Health check |
+
+Documentation interactive : `GET /api`
+
+## ⚙️ Variables d'environnement
+
+Voir `backend/.env.example` :
+
+```env
+MONGODB_URI=mongodb://localhost:27017/gestion_ressources
+JWT_SECRET=change-me-in-production
+JWT_EXPIRES_IN=7d
+PORT=8080
+NODE_ENV=development
+FRONTEND_URL=http://localhost:3002
+```
+
+## 📄 Licence
+
+[MIT](LICENSE) — © 2026 MamenChahdDhikra

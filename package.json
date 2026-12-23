@@ -1,13 +1,14 @@
 {
   "name": "gestion-ressource-communs",
   "version": "1.0.0",
-  "description": "University Resource Management System",
-  "main": "server.js",
+  "description": "University Resource Management System — backend API (Express + MongoDB) and static frontend",
+  "main": "backend/server.js",
   "scripts": {
     "start": "node backend/server.js",
     "frontend": "cd front && python -m http.server 3002",
     "dev": "npm run start",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "seed": "node backend/seed-data.js",
+    "test:api": "node tests/manual/test-api-functions.js"
   },
   "keywords": [
     "university",
@@ -16,8 +17,15 @@
     "nodejs",
     "mongodb"
   ],
-  "author": "Fouad",
-  "license": "ISC",
+  "author": "MamenChahdDhikra",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MamenChahdDhikra/gestion-ressource-communs.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "axios": "^1.9.0",
     "node-fetch": "^2.7.0"
